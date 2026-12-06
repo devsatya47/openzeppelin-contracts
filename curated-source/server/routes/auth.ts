@@ -1,14 +1,16 @@
+import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { config } from '../config';
 import { db } from '../db/client';
-import { galleries, users, type Role } from '../db/schema';
+import { galleries, passwordResets, users, type Role } from '../db/schema';
 import { currentUser, hashPassword, requireAuth, signToken, verifyPassword } from '../lib/auth';
 import { permissionsFor } from '../lib/rbac';
 import { badRequest, conflict, HttpError, unauthorized } from '../lib/errors';
 import { audit } from '../lib/audit';
 import { POLICIES_VERSION } from '../lib/legal';
+import { sendMail } from '../lib/mail';
 
 export const authRouter = Router();
 
@@ -142,5 +144,74 @@ authRouter.post('/change-password', requireAuth, async (req, res) => {
     .run();
   audit(req, 'user.password_changed', 'user', user.id);
   // Every other session is now invalid; hand this one a fresh token so the user stays signed in here.
+  res.json({ token: signToken(user), user: profile(user.id) });
+});
+
+// ---------- Forgot password ----------
+
+export const RESET_TTL_MINUTES = 60;
+const RESETS_PER_HOUR = 3;
+const hashToken = (t: string) => crypto.createHash('sha256').update(t).digest('hex');
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * Emails a one-time reset link. Always answers the same way, so it can't be used to find out
+ * which email addresses have accounts.
+ */
+authRouter.post('/forgot-password', async (req, res) => {
+  const body = z.object({ email }).parse(req.body);
+  const done = () => void res.json({ ok: true, message: 'If an account exists for that email, we have sent a link to reset the password.' });
+  const user = db.select().from(users).where(eq(users.email, body.email)).get();
+  if (!user || user.status !== 'active') return done();
+
+  const since = new Date(Date.now() - 3_600_000).toISOString();
+  const recent = db.select({ id: passwordResets.id }).from(passwordResets).where(and(eq(passwordResets.userId, user.id), gt(passwordResets.createdAt, since))).all();
+  if (recent.length >= RESETS_PER_HOUR) return done();
+
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.insert(passwordResets)
+    .values({ userId: user.id, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000).toISOString() })
+    .run();
+  // The token travels in the URL fragment, which browsers never send to servers or put in logs.
+  const link = `${config.publicUrl || `${req.protocol}://${req.get('host')}`}/reset-password#token=${token}`;
+  const first = user.name.split(' ')[0];
+  try {
+    await sendMail({
+      to: user.email,
+      subject: 'Reset your Curated Art password',
+      text: `Hello ${first},\n\nWe received a request to reset the password for your Curated Art account. Open this link to choose a new password:\n\n${link}\n\nThe link works once and expires in ${RESET_TTL_MINUTES} minutes. If you did not ask for this, you can ignore this email: your password stays the same.\n\nCurated Art`,
+      html: `<p>Hello ${escapeHtml(first)},</p><p>We received a request to reset the password for your Curated Art account.</p><p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#d4af37;color:#111;text-decoration:none">Choose a new password</a></p><p>The link works once and expires in ${RESET_TTL_MINUTES} minutes. If you did not ask for this, you can ignore this email: your password stays the same.</p><p>Curated Art</p>`,
+    });
+    audit(req, 'user.password_reset_requested', 'user', user.id);
+  } catch (err) {
+    console.error('Password reset email failed', err);
+  }
+  done();
+});
+
+/** Sets a new password from a reset link, signs out every other device and signs this one in. */
+authRouter.post('/reset-password', async (req, res) => {
+  const body = z.object({ token: z.string().min(20).max(200), password: z.string() }).parse(req.body);
+  const now = new Date().toISOString();
+  const reset = db
+    .select()
+    .from(passwordResets)
+    .where(and(eq(passwordResets.tokenHash, hashToken(body.token)), isNull(passwordResets.usedAt), gt(passwordResets.expiresAt, now)))
+    .get();
+  if (!reset) throw badRequest('This reset link has expired or has already been used. Please ask for a new one.');
+  const user = db.select().from(users).where(eq(users.id, reset.userId)).get();
+  if (!user || user.status !== 'active') throw badRequest('This account cannot be reset. Please contact support.');
+  const password = passwordFor(user.role).parse(body.password);
+
+  const passwordHash = await hashPassword(password);
+  db.transaction((tx) => {
+    tx.update(users)
+      .set({ passwordHash, passwordSet: true, passwordChangedAt: new Date().toISOString(), failedLoginCount: 0, lockedUntil: null })
+      .where(eq(users.id, user.id))
+      .run();
+    // Every outstanding link for this account stops working.
+    tx.update(passwordResets).set({ usedAt: now }).where(and(eq(passwordResets.userId, user.id), isNull(passwordResets.usedAt))).run();
+  });
+  audit(req, 'user.password_reset', 'user', user.id);
   res.json({ token: signToken(user), user: profile(user.id) });
 });

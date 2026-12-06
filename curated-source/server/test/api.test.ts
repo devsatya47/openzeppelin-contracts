@@ -23,6 +23,8 @@ const { users, categories } = await import('../db/schema');
 const { hashPassword } = await import('../lib/auth');
 const { setOAuthHttp } = await import('../routes/oauth');
 const { setStripeClient } = await import('../lib/payments');
+const { setMailSender } = await import('../lib/mail');
+const { eq } = await import('drizzle-orm');
 const { default: Stripe } = await import('stripe');
 
 let server: Server;
@@ -433,6 +435,51 @@ test('Stripe payments: checkout, webhook, escrow, refund, cancel, gallery payout
     await act(o4.id, 'decline', seller);
   } finally {
     setStripeClient(null);
+  }
+});
+
+test('forgot password: email link, one use, expiry-safe, no account probing', async () => {
+  const sent: { to: string; text: string }[] = [];
+  setMailSender(async (m) => void sent.push(m));
+  try {
+    await api('POST', '/auth/register', { name: 'Rhea Reset', email: 'rhea@t.io', password: 'Password#1', country: 'GB' });
+    const oldSession = await login('rhea@t.io');
+    const linkFrom = (i: number) => sent[i].text.match(/reset-password#token=([\w-]+)/)![1];
+
+    // Same answer for unknown emails, and nothing is sent.
+    const unknown = await api('POST', '/auth/forgot-password', { email: 'nobody@t.io' });
+    const known = await api('POST', '/auth/forgot-password', { email: 'RHEA@t.io' });
+    assert.deepEqual([unknown.status, known.status, unknown.body.message], [200, 200, known.body.message]);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'rhea@t.io');
+    const token = linkFrom(0);
+
+    assert.equal((await api('POST', '/auth/reset-password', { token: 'x'.repeat(43), password: 'Brand#New1' })).status, 400, 'unknown token');
+    assert.equal((await api('POST', '/auth/reset-password', { token, password: 'short' })).status, 400, 'password rules apply');
+    const ok = await api('POST', '/auth/reset-password', { token, password: 'Brand#New1' });
+    assert.equal(ok.status, 200);
+    assert.ok(ok.body.token, 'signed in straight away');
+    assert.equal((await api('POST', '/auth/reset-password', { token, password: 'Other#Pass1' })).status, 400, 'link works once');
+    assert.equal((await api('GET', '/auth/me', undefined, oldSession)).status, 401, 'other devices signed out');
+    assert.equal((await api('POST', '/auth/login', { email: 'rhea@t.io', password: 'Password#1' })).status, 401);
+    assert.equal((await api('POST', '/auth/login', { email: 'rhea@t.io', password: 'Brand#New1' })).status, 200);
+
+    // A newer reset cancels older links; at most 3 emails per hour per account.
+    await api('POST', '/auth/forgot-password', { email: 'rhea@t.io' });
+    await api('POST', '/auth/forgot-password', { email: 'rhea@t.io' });
+    await api('POST', '/auth/forgot-password', { email: 'rhea@t.io' });
+    assert.equal(sent.length, 3, 'hourly limit per account');
+    assert.equal((await api('POST', '/auth/reset-password', { token: linkFrom(2), password: 'Third#Pass1' })).status, 200);
+    assert.equal((await api('POST', '/auth/reset-password', { token: linkFrom(1), password: 'Second#Pass1' })).status, 400, 'older link cancelled');
+
+    // Staff accounts need 12+ characters.
+    await api('POST', '/auth/forgot-password', { email: 'mod@t.io' });
+    const staffToken = linkFrom(3);
+    assert.equal((await api('POST', '/auth/reset-password', { token: staffToken, password: 'Short#Pw1' })).status, 400);
+    assert.equal((await api('POST', '/auth/reset-password', { token: staffToken, password: 'Long#Password1' })).status, 200);
+    db.update(users).set({ passwordHash: await hashPassword('Password#1') }).where(eq(users.email, 'mod@t.io')).run();
+  } finally {
+    setMailSender(undefined);
   }
 });
 

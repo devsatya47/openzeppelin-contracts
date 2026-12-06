@@ -49,6 +49,9 @@ export default function Login() {
         <form onSubmit={submit} className="space-y-5">
           <Field label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" autoComplete="email" required /></Field>
           <Field label="Password"><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="field" autoComplete="current-password" required /></Field>
+          <div className="-mt-2 text-right">
+            <Link to="/forgot-password" className="text-xs text-mute hover:text-gold">Forgot password?</Link>
+          </div>
           <ErrorNote error={error} />
           <button className="btn-gold w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </form>

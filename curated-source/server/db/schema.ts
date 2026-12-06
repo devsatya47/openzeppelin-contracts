@@ -307,3 +307,17 @@ export const enquiries = sqliteTable(
   },
   (t) => [index('enquiries_gallery_idx').on(t.galleryId)],
 );
+
+/** One-time "forgot password" links. Only a hash of the token is stored; the link expires after an hour. */
+export const passwordResets = sqliteTable(
+  'password_resets',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: text('expires_at').notNull(),
+    usedAt: text('used_at'),
+    ...timestamps,
+  },
+  (t) => [index('password_resets_user_idx').on(t.userId)],
+);
