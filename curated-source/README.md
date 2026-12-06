@@ -107,6 +107,7 @@ Set `AUTO_SEED_DEMO=true` to have the server load the demo data itself on first 
 - **Account settings** (`/account/settings`): every user can change their name, email and password. Changing the email or password asks for the current password. Admin passwords must be at least 12 characters.
 - **Changing a password signs out every other device.** Each session token records the password it was issued under, so older tokens stop working.
 - **Brute-force protection:** after `MAX_FAILED_LOGINS` (50) failed sign-ins, the account is locked for `LOGIN_LOCK_HOURS` (48), and even the right password is refused. The sending IP address is blocked for the same period. A Super-Admin can unlock accounts under **Admin → Users**. If the only Super-Admin is locked out, run `npm run unlock-user -- their@email` from Render's **Shell** tab.
+- **Forgotten admin email or password:** in Render's **Shell** tab, run `npm run reset-admin` to list the admin emails, then `npm run reset-admin -- that@email` to print a one-time temporary password. Sign in and change it under Account settings.
 - **Demo sign-in buttons** are hidden in production unless `SHOW_DEMO_LOGINS=true`.
 - **First thing after deploying a seeded site:** sign in as each staff account and change its email and password. The demo passwords are public.
 
