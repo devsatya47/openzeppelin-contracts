@@ -271,12 +271,21 @@ test('gallery controls: order, hide, delete, price on request, enquiries, banner
 function fakeStripe() {
   const sessions = new Map<string, any>();
   const calls = { sessions: [] as any[], refunds: [] as any[], transfers: [] as any[], accounts: [] as any[], expired: [] as string[] };
-  const account = { active: false };
+  const account = { active: false, failNext: false };
   let n = 0;
+  // Like Stripe: an idempotency key reused with different parameters is refused.
+  const keys = new Map<string, string>();
+  const idem = (p: unknown, opts?: { idempotencyKey?: string }) => {
+    if (!opts?.idempotencyKey) return;
+    const seen = keys.get(opts.idempotencyKey);
+    if (seen !== undefined && seen !== JSON.stringify(p)) throw Object.assign(new Error('Keys for idempotent requests can only be used with the same parameters'), { type: 'StripeIdempotencyError' });
+    keys.set(opts.idempotencyKey, JSON.stringify(p));
+  };
   const fake: any = {
     checkout: {
       sessions: {
-        create: async (p: any) => {
+        create: async (p: any, o?: any) => {
+          idem(p, o);
           const id = `cs_${++n}`;
           const s = { id, url: `https://checkout.stripe.test/${id}`, status: 'open', payment_status: 'unpaid', payment_intent: null, metadata: p.metadata, client_reference_id: p.client_reference_id };
           sessions.set(id, s);
@@ -294,10 +303,18 @@ function fakeStripe() {
       list: async (p: any) => ({ data: [{ id: `ch_${p.payment_intent}` }] }),
       retrieve: async (id: string) => ({ id, balance_transaction: { currency: 'gbp', exchange_rate: 0.8 } }),
     },
-    refunds: { create: async (p: any) => (calls.refunds.push(p), { id: `re_${++n}` }) },
-    transfers: { create: async (p: any) => (calls.transfers.push(p), { id: `tr_${++n}` }) },
+    refunds: { create: async (p: any, o?: any) => (idem(p, o), calls.refunds.push(p), { id: `re_${++n}` }) },
+    transfers: { create: async (p: any, o?: any) => (idem(p, o), calls.transfers.push(p), { id: `tr_${++n}` }) },
     accounts: {
-      create: async (p: any) => (calls.accounts.push(p), { id: 'acct_gallery' }),
+      create: async (p: any, o?: any) => {
+        idem(p, o);
+        if (account.failNext) {
+          account.failNext = false;
+          throw Object.assign(new Error('Stripe refused this account'), { type: 'StripeInvalidRequestError' });
+        }
+        calls.accounts.push(p);
+        return { id: 'acct_gallery' };
+      },
       retrieve: async () => ({
         capabilities: { transfers: account.active ? 'active' : 'inactive' },
         payouts_enabled: account.active,
@@ -363,6 +380,11 @@ test('Stripe payments: checkout, webhook, escrow, refund, cancel, gallery payout
 
     // 3. Gallery connects Stripe (FR gallery, GB platform: same region → full account, no recipient agreement).
     assert.deepEqual((await api('GET', '/vendor/stripe', undefined, seller)).body, { enabled: true, connected: false, payoutsEnabled: false, detailsSubmitted: false });
+    // A refused first attempt (as with the earlier recipient-agreement bug) must not block a corrected retry.
+    account.failNext = true;
+    const refused = await api('POST', '/vendor/stripe/onboard', {}, seller);
+    assert.equal(refused.status, 400);
+    assert.match(refused.body.error, /refused/);
     assert.match((await api('POST', '/vendor/stripe/onboard', {}, seller)).body.url, /onboarding/);
     assert.equal(calls.accounts[0].country, 'FR');
     assert.equal(calls.accounts[0].tos_acceptance, undefined);
