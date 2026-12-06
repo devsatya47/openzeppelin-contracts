@@ -22,6 +22,7 @@ import { audit } from '../lib/audit';
 import { slugify } from '../lib/util';
 import { galleryBalance } from '../lib/escrow';
 import { withListings } from './orders';
+import { demoPlan, removeDemoContent } from '../lib/demoContent';
 
 export const adminRouter = Router();
 adminRouter.use(requirePermission('admin:access'));
@@ -288,4 +289,19 @@ adminRouter.get('/ledger', requirePermission('audit:read'), (_req, res) => {
     .limit(200)
     .all();
   res.json({ ledger: rows.map((r) => ({ ...r.tx, orderReference: r.reference })) });
+});
+
+/** What "Remove demo content" would delete (Super-Admin only). */
+adminRouter.get('/demo', requirePermission('user:manage'), async (req, res) => {
+  const { ids: _ids, ...plan } = await demoPlan(currentUser(req).id);
+  res.json(plan);
+});
+
+/** Removes the demo accounts, galleries, works and orders before going live (Super-Admin only). */
+adminRouter.post('/demo/remove', requirePermission('user:manage'), async (req, res) => {
+  const { confirm } = z.object({ confirm: z.string() }).parse(req.body);
+  if (confirm.trim().toUpperCase() !== 'REMOVE DEMO') throw badRequest('Type REMOVE DEMO to confirm');
+  const result = await removeDemoContent(currentUser(req).id);
+  audit(req, 'demo.removed', 'platform', null, result);
+  res.json(result);
 });

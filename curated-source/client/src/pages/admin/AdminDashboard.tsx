@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Page } from '../../components/Layout';
 import { OrderRow } from '../../components/OrderRow';
-import { Empty, ErrorNote, Field, OrderPill, Spinner, Stat, StatusPill, Tabs } from '../../components/ui';
+import { Empty, ErrorNote, Field, Notice, OrderPill, Spinner, Stat, StatusPill, Tabs } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useCategories } from '../../lib/catalog';
@@ -10,7 +10,7 @@ import { date, money, ORDER_STATUS } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
 import type { Order, OrderStatus, Role } from '../../lib/types';
 
-type Tab = 'overview' | 'vendors' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit';
+type Tab = 'overview' | 'vendors' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
 
 type Overview = {
   gmvCents: number;
@@ -384,6 +384,110 @@ function AuditTab() {
   );
 }
 
+type DemoPlan = {
+  present: boolean;
+  users: { id: number; email: string; name: string; role: string }[];
+  galleries: { id: number; name: string }[];
+  listingCount: number;
+  orderCount: number;
+  staffWithDemoPassword: { id: number; email: string; self: boolean }[];
+  holdingLiveMoney: string[];
+};
+
+/** Removes the demo accounts, galleries, works and orders before taking real customers. */
+function GoLiveTab() {
+  const { data, reload } = useApi<DemoPlan>('/admin/demo');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [done, setDone] = useState<null | { removedUsers: number; removedGalleries: number; removedListings: number; removedOrders: number; suspendedStaff: string[] }>(null);
+  if (!data) return <Spinner />;
+  const selfOnDemoPassword = data.staffWithDemoPassword.some((s) => s.self);
+  const blocked = selfOnDemoPassword || data.holdingLiveMoney.length > 0;
+
+  const run = async () => {
+    if (!window.confirm('Permanently delete all demo content? This cannot be undone.')) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setDone(await api('/admin/demo/remove', { body: { confirm } }));
+      setConfirm('');
+      reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid max-w-5xl gap-10 lg:grid-cols-[1fr_340px]">
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl">Remove demo content</h2>
+          <p className="mt-2 text-sm text-mute">
+            The demo galleries, works, orders and accounts were created to show how the marketplace works. Their passwords are public, so remove them before
+            real galleries and collectors join. Your own accounts, real galleries and the category list are kept.
+          </p>
+        </div>
+        {done && (
+          <Notice tone="ok">
+            Removed {done.removedUsers} demo accounts, {done.removedGalleries} galleries, {done.removedListings} works and {done.removedOrders} orders.
+            {done.suspendedStaff.length > 0 && ` Suspended demo staff accounts: ${done.suspendedStaff.join(', ')}.`}
+          </Notice>
+        )}
+        {!data.present ? (
+          <Empty title="No demo content left">Your marketplace only contains real accounts and galleries.</Empty>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Stat label="Accounts" value={data.users.length} />
+              <Stat label="Galleries" value={data.galleries.length} />
+              <Stat label="Works" value={data.listingCount} />
+              <Stat label="Orders" value={data.orderCount} />
+            </div>
+            {data.galleries.length > 0 && <p className="text-sm text-mute">Galleries: {data.galleries.map((g) => g.name).join(', ')}.</p>}
+            {data.users.length > 0 && <p className="text-xs text-faint">Accounts: {data.users.map((u) => u.email).join(', ')}.</p>}
+            <p className="text-xs text-faint">Orders include any test purchases made on demo works, by any account.</p>
+            {data.staffWithDemoPassword.filter((s) => !s.self).length > 0 && (
+              <Notice tone="warn">
+                These staff accounts still use a public demo password and will be suspended: {data.staffWithDemoPassword.filter((s) => !s.self).map((s) => s.email).join(', ')}.
+              </Notice>
+            )}
+            {selfOnDemoPassword && (
+              <Notice tone="warn">
+                Your own account still uses a public demo password. Change it in <Link to="/account/settings" className="underline">Account settings</Link> first.
+              </Notice>
+            )}
+            {data.holdingLiveMoney.length > 0 && (
+              <Notice tone="warn">These orders still hold a buyer’s payment. Release or refund them first: {data.holdingLiveMoney.join(', ')}.</Notice>
+            )}
+            <div className="card space-y-4 p-6">
+              <Field label="Type REMOVE DEMO to confirm">
+                <input value={confirm} onChange={(e) => setConfirm(e.target.value)} className="field" autoComplete="off" />
+              </Field>
+              <ErrorNote error={error} />
+              <button onClick={run} className="btn-gold" disabled={busy || blocked || confirm.trim().toUpperCase() !== 'REMOVE DEMO'}>
+                {busy ? 'Removing…' : 'Remove demo content'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      <aside className="card h-fit space-y-3 p-6 text-sm text-mute">
+        <div className="eyebrow">Going-live checklist</div>
+        <ol className="list-decimal space-y-2 pl-4">
+          <li>Stripe: account verified, live mode set up, live webhook created.</li>
+          <li>Render → Environment: live Stripe keys and webhook secret, and <code className="text-bone">AUTO_SEED_DEMO</code> set to <code className="text-bone">false</code>.</li>
+          <li>Your admin account uses your own email and a strong password.</li>
+          <li>Remove demo content (here).</li>
+          <li>Approve your first real gallery under Vendors.</li>
+        </ol>
+      </aside>
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   useDocumentTitle('Admin control panel');
   const { user, can } = useAuth();
@@ -413,6 +517,7 @@ export default function AdminDashboard() {
           { id: 'payouts', label: 'Payouts', badge: can('payout:process') ? o?.pendingPayouts : undefined },
           ...(can('user:manage') ? [{ id: 'users' as Tab, label: 'Users' }] : []),
           { id: 'audit', label: 'Audit & ledger' },
+          ...(can('user:manage') ? [{ id: 'golive' as Tab, label: 'Go live' }] : []),
         ]}
       />
       {tab === 'overview' && (o ? <OverviewTab data={o} go={go} /> : <Spinner />)}
@@ -423,6 +528,7 @@ export default function AdminDashboard() {
       {tab === 'payouts' && <PayoutsTab canProcess={can('payout:process')} />}
       {tab === 'users' && can('user:manage') && <UsersTab />}
       {tab === 'audit' && <AuditTab />}
+      {tab === 'golive' && can('user:manage') && <GoLiveTab />}
     </Page>
   );
 }
