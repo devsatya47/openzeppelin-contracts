@@ -279,6 +279,21 @@ export async function refreshGalleryAccount(gallery: Gallery) {
   };
 }
 
+/**
+ * Stripe treats the UK, the EEA and Switzerland as one region: a UK platform opens normal (full)
+ * accounts for galleries anywhere in it, and refuses the "recipient" agreement there.
+ * Galleries outside the region can only receive transfers, under the recipient agreement.
+ */
+const EUROPE = new Set(
+  'GB AT BE BG HR CY CZ DK EE FI FR DE GI GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE CH'.split(' '),
+);
+export function needsRecipientAgreement(galleryCountry: string) {
+  const platform = config.stripe.platformCountry;
+  if (galleryCountry === platform) return false;
+  if (EUROPE.has(platform) && EUROPE.has(galleryCountry)) return false;
+  return true;
+}
+
 /** Creates the gallery's Stripe account if needed and returns a Stripe-hosted sign-up link. */
 export async function onboardingUrl(gallery: Gallery, ownerEmail: string, origin: string) {
   const s = stripe();
@@ -286,15 +301,16 @@ export async function onboardingUrl(gallery: Gallery, ownerEmail: string, origin
   const base = siteUrl(origin);
   let accountId = gallery.stripeAccountId;
   if (!accountId) {
-    const crossBorder = gallery.country !== config.stripe.platformCountry;
+    const crossBorder = needsRecipientAgreement(gallery.country);
     const account = await s.accounts.create(
       {
         type: 'express',
         country: gallery.country,
         email: ownerEmail,
         business_profile: { name: gallery.name, url: `${base}/galleries/${gallery.slug}`, mcc: '5971' }, // 5971: art dealers & galleries
-        capabilities: { transfers: { requested: true } },
-        // Galleries outside the platform's country receive transfers only.
+        // Same region: a full account (card payments + transfers). Elsewhere: transfers only.
+        capabilities: crossBorder ? { transfers: { requested: true } } : { card_payments: { requested: true }, transfers: { requested: true } },
+        // Galleries outside the platform's region receive transfers only (Stripe's "recipient" agreement).
         ...(crossBorder ? { tos_acceptance: { service_agreement: 'recipient' as const } } : {}),
         metadata: { galleryId: String(gallery.id) },
       },

@@ -361,11 +361,14 @@ test('Stripe payments: checkout, webhook, escrow, refund, cancel, gallery payout
     assert.equal(paid.ledger.filter((t: any) => t.type === 'hold').length, 1);
     assert.equal(paid.stripeChargeId, `ch_pi_${sessionId}`);
 
-    // 3. Gallery connects Stripe (cross-border: FR gallery, GB platform → recipient agreement).
+    // 3. Gallery connects Stripe (FR gallery, GB platform: same region → full account, no recipient agreement).
     assert.deepEqual((await api('GET', '/vendor/stripe', undefined, seller)).body, { enabled: true, connected: false, payoutsEnabled: false, detailsSubmitted: false });
     assert.match((await api('POST', '/vendor/stripe/onboard', {}, seller)).body.url, /onboarding/);
     assert.equal(calls.accounts[0].country, 'FR');
-    assert.equal(calls.accounts[0].tos_acceptance.service_agreement, 'recipient');
+    assert.equal(calls.accounts[0].tos_acceptance, undefined);
+    assert.ok(calls.accounts[0].capabilities.card_payments.requested && calls.accounts[0].capabilities.transfers.requested);
+    const { needsRecipientAgreement } = await import('../lib/payments');
+    assert.deepEqual(['GB', 'FR', 'DK', 'CH', 'JP', 'AU', 'IN'].map(needsRecipientAgreement), [false, false, false, false, true, true, true]);
     assert.equal((await api('POST', '/vendor/payouts', { amountCents: 5_000, method: 'wire', destination: 'FR76 0000' }, seller)).status, 400, 'no manual withdrawals');
 
     // 4. Released before the gallery finished sign-up: the transfer waits, then goes once Stripe enables it.
