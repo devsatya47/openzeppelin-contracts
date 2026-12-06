@@ -9,6 +9,7 @@
  *
  * Without STRIPE_SECRET_KEY everything here is switched off and checkout runs in demo mode.
  */
+import crypto from 'node:crypto';
 import Stripe from 'stripe';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { config } from '../config';
@@ -43,6 +44,13 @@ const SESSION_MINUTES = 35;
 
 const siteUrl = (fallback: string) => config.publicUrl || fallback;
 
+/**
+ * Idempotency key that changes whenever the request does. Stripe remembers a key for 24 hours
+ * and refuses the same key with different parameters, e.g. after a failed request is corrected.
+ */
+const keyFor = (prefix: string, params: unknown) =>
+  `${prefix}-${crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 20)}`;
+
 /** Opens (or reuses) a Stripe Checkout page for a pending order and returns its address. */
 export async function checkoutUrl(order: Order, origin: string): Promise<string> {
   const s = stripe();
@@ -66,7 +74,7 @@ export async function checkoutUrl(order: Order, origin: string): Promise<string>
   const currency = order.currency.toLowerCase();
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60;
 
-  const session = await s.checkout.sessions.create(
+  const sessionParams: Stripe.Checkout.SessionCreateParams =
     {
       mode: 'payment',
       allowed_payment_method_types: ['card', 'link'], // instant methods only, so the escrow hold starts straight away
@@ -103,9 +111,8 @@ export async function checkoutUrl(order: Order, origin: string): Promise<string>
       expires_at: expiresAt,
       success_url: `${base}/orders/${order.id}?paid=1`,
       cancel_url: `${base}/orders/${order.id}`,
-    },
-    { idempotencyKey: `checkout-${order.id}-${order.stripeSessionId ?? 'first'}` },
-  );
+    };
+  const session = await s.checkout.sessions.create(sessionParams, { idempotencyKey: keyFor(`checkout-${order.id}`, sessionParams) });
   db.update(orders)
     .set({ stripeSessionId: session.id, paymentExpiresAt: new Date(expiresAt * 1000).toISOString(), updatedAt: nowIso() })
     .where(eq(orders.id, order.id))
@@ -302,7 +309,7 @@ export async function onboardingUrl(gallery: Gallery, ownerEmail: string, origin
   let accountId = gallery.stripeAccountId;
   if (!accountId) {
     const crossBorder = needsRecipientAgreement(gallery.country);
-    const account = await s.accounts.create(
+    const accountParams: Stripe.AccountCreateParams =
       {
         type: 'express',
         country: gallery.country,
@@ -313,9 +320,8 @@ export async function onboardingUrl(gallery: Gallery, ownerEmail: string, origin
         // Galleries outside the platform's region receive transfers only (Stripe's "recipient" agreement).
         ...(crossBorder ? { tos_acceptance: { service_agreement: 'recipient' as const } } : {}),
         metadata: { galleryId: String(gallery.id) },
-      },
-      { idempotencyKey: `account-${gallery.id}` },
-    );
+      };
+    const account = await s.accounts.create(accountParams, { idempotencyKey: keyFor(`account-${gallery.id}`, accountParams) });
     accountId = account.id;
     db.update(galleries).set({ stripeAccountId: accountId }).where(eq(galleries.id, gallery.id)).run();
   }
