@@ -11,7 +11,7 @@ import { currentUser, requirePermission } from '../lib/auth';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { storeMedia } from '../lib/images';
 import { galleryBalance } from '../lib/escrow';
-import { hydrateListings, mediaFor } from '../lib/listings';
+import { hydrateListings, mediaFor, removeUnusedUploads } from '../lib/listings';
 import { slugify, uniqueSuffix } from '../lib/util';
 import { audit } from '../lib/audit';
 import { acceptTermsSchema, POLICIES_VERSION } from '../lib/legal';
@@ -281,17 +281,6 @@ vendorRouter.delete('/listings/:id', (req, res) => {
   audit(req, 'listing.delete', 'listing', existing.id, { title: existing.title });
   res.json({ ok: true });
 });
-
-/** Deletes uploaded files that no listing or gallery uses any more (best effort). */
-function removeUnusedUploads(urls: string[]) {
-  for (const url of new Set(urls)) {
-    const stillUsed =
-      db.select({ id: listingMedia.id }).from(listingMedia).where(sql`${listingMedia.url} = ${url} or ${listingMedia.thumbUrl} = ${url}`).limit(1).get() ||
-      db.select({ id: galleries.id }).from(galleries).where(eq(galleries.coverUrl, url)).limit(1).get();
-    if (stillUsed) continue;
-    fs.promises.rm(path.join(config.uploadDir, path.basename(url)), { force: true }).catch(() => {});
-  }
-}
 
 /** Private purchase enquiries for this gallery's works, newest first. */
 vendorRouter.get('/enquiries', (req, res) => {

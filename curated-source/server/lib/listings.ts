@@ -1,4 +1,7 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import fs from 'node:fs';
+import path from 'node:path';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { config } from '../config';
 import { db } from '../db/client';
 import { categories, galleries, listingMedia, listings } from '../db/schema';
 
@@ -60,4 +63,15 @@ export function categoryWithDescendants(rootId: number) {
 
 export function mediaFor(listingId: number) {
   return db.select().from(listingMedia).where(eq(listingMedia.listingId, listingId)).orderBy(asc(listingMedia.position)).all();
+}
+
+/** Deletes uploaded files that no listing or gallery uses any more (best effort). */
+export function removeUnusedUploads(urls: string[]) {
+  for (const url of new Set(urls)) {
+    const stillUsed =
+      db.select({ id: listingMedia.id }).from(listingMedia).where(sql`${listingMedia.url} = ${url} or ${listingMedia.thumbUrl} = ${url}`).limit(1).get() ||
+      db.select({ id: galleries.id }).from(galleries).where(eq(galleries.coverUrl, url)).limit(1).get();
+    if (stillUsed) continue;
+    fs.promises.rm(path.join(config.uploadDir, path.basename(url)), { force: true }).catch(() => {});
+  }
 }
