@@ -22,7 +22,7 @@ import { audit } from '../lib/audit';
 import { slugify } from '../lib/util';
 import { galleryBalance } from '../lib/escrow';
 import { withListings } from './orders';
-import { demoPlan, removeDemoContent } from '../lib/demoContent';
+import { demoPlan, removeDemoContent, showcaseDemoContent } from '../lib/demoContent';
 
 export const adminRouter = Router();
 adminRouter.use(requirePermission('admin:access'));
@@ -303,5 +303,12 @@ adminRouter.post('/demo/remove', requirePermission('user:manage'), async (req, r
   if (confirm.trim().toUpperCase() !== 'REMOVE DEMO') throw badRequest('Type REMOVE DEMO to confirm');
   const result = await removeDemoContent(currentUser(req).id);
   audit(req, 'demo.removed', 'platform', null, result);
+  res.json(result);
+});
+
+/** Keeps the demo galleries as a non-selling showcase and locks the demo accounts (Super-Admin only). */
+adminRouter.post('/demo/showcase', requirePermission('user:manage'), async (req, res) => {
+  const result = await showcaseDemoContent(currentUser(req).id);
+  audit(req, 'demo.showcase', 'platform', null, result);
   res.json(result);
 });

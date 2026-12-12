@@ -26,7 +26,7 @@ function metaFor(pathname: string, origin: string): Meta | null {
   const listingMatch = pathname.match(/^\/listing\/([^/]+)\/?$/);
   if (listingMatch) {
     const row = db
-      .select({ l: listings, galleryName: galleries.name })
+      .select({ l: listings, galleryName: galleries.name, showcase: galleries.showcase })
       .from(listings)
       .innerJoin(galleries, eq(galleries.id, listings.galleryId))
       .where(
@@ -47,7 +47,9 @@ function metaFor(pathname: string, origin: string): Meta | null {
     const l = row.l;
     return {
       title: `${l.title} by ${l.artist} — ${SITE_NAME}`,
-      description: `${l.medium}${l.year ? `, ${l.year}` : ''} · ${l.priceOnRequest ? 'Price on request' : usd(l.priceCents)} · Offered by ${row.galleryName}. Payment protected until delivery.`,
+      description: row.showcase
+        ? `${l.medium}${l.year ? `, ${l.year}` : ''} · A showcase piece from ${row.galleryName} on ${SITE_NAME}.`
+        : `${l.medium}${l.year ? `, ${l.year}` : ''} · ${l.priceOnRequest ? 'Price on request' : usd(l.priceCents)} · Offered by ${row.galleryName}. Payment protected until delivery.`,
       image: abs(cover?.url),
       url: origin + pathname,
       type: 'product',
@@ -63,7 +65,9 @@ function metaFor(pathname: string, origin: string): Meta | null {
     if (!g) return null;
     return {
       title: `${g.name} — ${SITE_NAME}`,
-      description: g.tagline || `${g.name}${g.location ? `, ${g.location}` : ''} on ${SITE_NAME}.`,
+      description: g.showcase
+        ? `A showcase gallery on ${SITE_NAME}${g.tagline ? `: ${g.tagline}` : '.'}`
+        : g.tagline || `${g.name}${g.location ? `, ${g.location}` : ''} on ${SITE_NAME}.`,
       image: abs(g.coverUrl),
       url: origin + pathname,
       type: 'website',

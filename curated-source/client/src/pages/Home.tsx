@@ -18,7 +18,10 @@ export function GalleryShowcase({ gallery, index = 0 }: { gallery: GallerySummar
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8">
-        <div className="eyebrow mb-2">{gallery.location}</div>
+        <div className="eyebrow mb-2">
+          {gallery.location}
+          {gallery.showcase && <span className="ml-3 border border-line/80 bg-ink/60 px-2 py-0.5 text-[9px] tracking-[0.2em] text-mute">Showcase</span>}
+        </div>
         <h3 className="text-3xl transition-colors group-hover:text-gold sm:text-4xl">{gallery.name}</h3>
         <p className="mt-2 line-clamp-1 text-sm text-mute">{gallery.tagline}</p>
         <div className="mt-4 flex items-center gap-4 text-xs text-faint">

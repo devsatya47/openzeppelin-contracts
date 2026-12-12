@@ -48,14 +48,14 @@ export type Listing = {
   galleryId: number;
   createdAt: string;
   cover: Media | null;
-  gallery: { id: number; name: string; slug: string; location?: string } | null;
+  gallery: { id: number; name: string; slug: string; location?: string; showcase?: boolean } | null;
   category: { id: number; name: string; slug: string } | null;
 };
 
 export type ListingDetail = Listing & {
   media: Media[];
   categoryPath: { id: number; name: string; slug: string }[];
-  gallery: { id: number; name: string; slug: string; tagline: string; location: string; rating: number | null; reviewCount: number };
+  gallery: { id: number; name: string; slug: string; tagline: string; location: string; showcase?: boolean; rating: number | null; reviewCount: number };
   isOwner: boolean;
 };
 
@@ -63,6 +63,7 @@ export type Category = { id: number; name: string; slug: string; description?: s
 
 export type GallerySummary = {
   id: number;
+  showcase?: boolean;
   name: string;
   slug: string;
   tagline: string;

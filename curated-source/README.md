@@ -180,7 +180,7 @@ The repository root contains `render.yaml`, which describes the whole setup:
 
 Data on the disk survives restarts and redeploys. The demo is only loaded while the database is empty.
 
-> **Going live:** sign in as your own Super-Admin, open **Admin → Go live**, and use **Remove demo content**. It deletes the demo accounts, galleries, works, orders and their images, suspends demo staff accounts that still use their public password, and keeps your own accounts, real galleries and the categories. Also set `AUTO_SEED_DEMO=false` in Render.
+> **Going live:** sign in as your own Super-Admin and open **Admin → Go live**. **Keep as showcase** leaves the demo galleries visible, marked "Showcase": prices hidden, nothing for sale or enquiry, invented reviews and Q&A hidden, demo logins locked. **Remove demo content** It deletes the demo accounts, galleries, works, orders and their images, suspends demo staff accounts that still use their public password, and keeps your own accounts, real galleries and the categories. Also set `AUTO_SEED_DEMO=false` in Render.
 
 > **Public demo accounts:** while the demo accounts exist, anyone can sign in as Super-Admin with the published credentials (the login page has one-click buttons). That suits a showcase, but before real use set `AUTO_SEED_DEMO=false` and start from a fresh disk. Add your own admin first by registering, then promote that account with a one-off SQL update or a seed of your own.
 

@@ -66,6 +66,7 @@ ordersRouter.post('/', requirePermission('order:create'), (req, res) => {
     if (!row || row.g.status !== 'approved') throw notFound('Listing not found');
     if (row.g.ownerId === user.id) throw badRequest('You cannot acquire a piece from your own gallery');
     if (row.l.status !== 'active') throw conflict('This piece is no longer available');
+    if (row.g.showcase) throw badRequest('This work is part of our showcase and is not for sale.');
     if (row.l.priceOnRequest || row.l.priceCents > config.maxPriceCents) {
       throw badRequest('This work is available by private enquiry only. Please contact us.');
     }

@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth';
 import { COUNTRIES, countryName, date, dims, listingPrice, money } from '../lib/format';
 import { useApi, useDocumentTitle, usePlatformConfig } from '../lib/hooks';
 import type { Listing, ListingDetail, Question } from '../lib/types';
+import { SITE } from '../lib/site';
 
 type Resp = { listing: ListingDetail; questions: Question[]; related: Listing[] };
 
@@ -192,6 +193,8 @@ export default function ListingPage() {
   if (error || !data) return <Page className="py-20"><ErrorNote error={error} /></Page>;
   const l = data.listing;
   const d = dims(l.widthCm, l.heightCm, l.depthCm);
+  // Showcase pieces illustrate the marketplace: they are shown, never sold or enquired about.
+  const showcase = !!l.gallery.showcase;
   const enquiryOnly = l.priceOnRequest || l.priceCents > platform.maxPriceCents;
   const available = l.status === 'active' && !enquiryOnly;
 
@@ -229,16 +232,29 @@ export default function ListingPage() {
 
             <div className="flex items-end justify-between gap-4 border-y border-line py-6">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.22em] text-faint">Price</div>
-                <div className={`mt-1 font-serif tabular-nums text-gold ${l.priceOnRequest ? 'text-3xl italic' : 'text-4xl'}`}>{listingPrice(l)}</div>
+                <div className="text-[10px] uppercase tracking-[0.22em] text-faint">{showcase ? 'Availability' : 'Price'}</div>
+                <div className={`mt-1 font-serif tabular-nums text-gold ${showcase || l.priceOnRequest ? 'text-3xl italic' : 'text-4xl'}`}>{showcase ? 'Showcase piece' : listingPrice(l)}</div>
               </div>
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-1.5 text-xs text-faint"><Eye size={13} /> {l.views}</span>
-                <ShareButton path={`/listing/${l.slug}`} title={`${l.title} by ${l.artist}`} text={`${listingPrice(l)} on Curated Art`} image={l.media[0]?.url} />
+                <ShareButton path={`/listing/${l.slug}`} title={`${l.title} by ${l.artist}`} text={showcase ? 'A showcase piece on Curated Art' : `${listingPrice(l)} on Curated Art`} image={l.media[0]?.url} />
               </div>
             </div>
 
-            {l.isOwner ? (
+            {showcase ? (
+              <div className="space-y-4 border border-line p-5">
+                <p className="text-sm leading-relaxed text-mute">
+                  This piece is part of our <span className="text-bone">showcase</span>, presented to illustrate the kind of work Curated Art brings together. It is not for sale.
+                </p>
+                <a
+                  href={`mailto:${SITE.supportEmail}?subject=${encodeURIComponent(`Works similar to “${l.title}”`)}`}
+                  className="btn-gold w-full"
+                >
+                  Ask us about similar works
+                </a>
+                <Link to="/sell" className="block text-center text-xs uppercase tracking-[0.2em] text-faint hover:text-gold">Are you a gallery or artist? Sell with us</Link>
+              </div>
+            ) : l.isOwner ? (
               <Link to={`/vendor/listings/${l.id}`} className="btn-outline w-full">Edit this listing</Link>
             ) : enquiryOnly && l.status === 'active' ? (
               <EnquiryForm listing={l} />
@@ -248,6 +264,7 @@ export default function ListingPage() {
               </button>
             )}
 
+            {!showcase && (
             <div className="flex gap-4 border border-gold/30 bg-gold/[0.04] p-5">
               <ShieldCheck size={28} strokeWidth={1.1} className="shrink-0 text-gold" />
               <div>
@@ -258,11 +275,13 @@ export default function ListingPage() {
               </div>
             </div>
 
-            <ShippingCalculator listing={l} />
+            )}
+
+            {!showcase && <ShippingCalculator listing={l} />}
 
             <Link to={`/galleries/${l.gallery.slug}`} className="group flex items-center justify-between border border-line p-5 hover:border-gold/40">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.2em] text-faint">Offered by</div>
+                <div className="text-[10px] uppercase tracking-[0.2em] text-faint">{showcase ? 'Showcase gallery' : 'Offered by'}</div>
                 <div className="mt-1 font-serif text-2xl group-hover:text-gold">{l.gallery.name}</div>
                 <div className="text-xs text-mute">{l.gallery.location}</div>
               </div>
@@ -284,6 +303,7 @@ export default function ListingPage() {
               <div className="eyebrow mb-3">About the work</div>
               <p className="whitespace-pre-line font-serif text-2xl leading-relaxed text-bone/90">{l.description}</p>
             </section>
+            {!showcase && (
             <section>
               <div className="eyebrow mb-5">Authenticity & provenance</div>
               <div className="grid gap-px border border-line bg-line sm:grid-cols-3">
@@ -306,8 +326,9 @@ export default function ListingPage() {
                 </div>
               )}
             </section>
+            )}
           </div>
-          <QA listing={l} questions={data.questions} onAsked={reload} />
+          {!showcase && <QA listing={l} questions={data.questions} onAsked={reload} />}
         </div>
       </Page>
 

@@ -5,7 +5,7 @@
  * Kept: every other account, all staff accounts, categories and the audit log.
  * Demo staff accounts still using their public demo password are suspended, not deleted.
  */
-import { inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, ne, or } from 'drizzle-orm';
 import { config } from '../config';
 import { db } from '../db/client';
 import {
@@ -75,8 +75,10 @@ export async function demoPlan(requesterId: number) {
     ? os.filter((o) => (HOLDING as readonly string[]).includes(o.status) && o.stripePaymentIntentId).map((o) => o.reference)
     : [];
 
+  const showcaseActive = gs.length > 0 && gs.every((g) => g.showcase) && remove.every((u) => u.status === 'suspended');
   return {
     present: remove.length > 0 || staffWithDemoPassword.length > 0,
+    showcaseActive,
     users: remove.map((u) => ({ id: u.id, email: u.email, name: u.name, role: u.role })),
     galleries: gs.map((g) => ({ id: g.id, name: g.name })),
     listingCount: listingIds.length,
@@ -168,5 +170,46 @@ export async function removeDemoContent(requesterId: number) {
     removedListings: listingIds.length,
     removedOrders: orderIds.length,
     suspendedStaff: plan.staffWithDemoPassword.filter((s) => !s.self).map((s) => s.email),
+  };
+}
+
+/**
+ * Keeps the demo galleries visible as a showcase instead of deleting them: prices are hidden,
+ * nothing can be bought, enquired about or asked, invented reviews and Q&A are hidden, and every
+ * demo account is locked (their passwords are public). "Remove demo content" still works later.
+ */
+export async function showcaseDemoContent(requesterId: number) {
+  const plan = await demoPlan(requesterId);
+  if (plan.staffWithDemoPassword.some((s) => s.self)) {
+    throw badRequest('Your own account still uses a public demo password. Change it under Account settings first, then try again.');
+  }
+  const { userIds, galleryIds, listingIds } = plan.ids;
+  const now = new Date().toISOString();
+  let cancelled = 0;
+  db.transaction((tx) => {
+    if (galleryIds.length) {
+      tx.update(galleries).set({ showcase: true }).where(inArray(galleries.id, galleryIds)).run();
+      // A demo gallery still waiting for approval is taken out of the approval queue.
+      tx.update(galleries).set({ status: 'suspended' }).where(and(inArray(galleries.id, galleryIds), ne(galleries.status, 'approved'))).run();
+    }
+    if (listingIds.length) {
+      tx.update(listings).set({ priceOnRequest: true }).where(inArray(listings.id, listingIds)).run();
+      // Unpaid reservations on showcase works are released.
+      const pending = tx.select().from(orders).where(and(inArray(orders.listingId, listingIds), eq(orders.status, 'pending'))).all();
+      for (const o of pending) {
+        tx.update(orders).set({ status: 'cancelled', updatedAt: now }).where(eq(orders.id, o.id)).run();
+        tx.update(listings).set({ status: 'active' }).where(and(eq(listings.id, o.listingId), eq(listings.status, 'reserved'))).run();
+        tx.insert(orderEvents).values({ orderId: o.id, status: 'cancelled', note: 'Cancelled: the work became a showcase piece' }).run();
+        cancelled++;
+      }
+    }
+    const lock = [...userIds, ...plan.staffWithDemoPassword.filter((s) => !s.self).map((s) => s.id)];
+    if (lock.length) tx.update(users).set({ status: 'suspended' }).where(inArray(users.id, lock)).run();
+  });
+  return {
+    showcaseGalleries: galleryIds.length,
+    showcaseListings: listingIds.length,
+    lockedAccounts: userIds.length + plan.staffWithDemoPassword.filter((s) => !s.self).length,
+    cancelledReservations: cancelled,
   };
 }

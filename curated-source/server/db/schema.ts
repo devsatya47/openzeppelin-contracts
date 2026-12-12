@@ -47,6 +47,8 @@ export const galleries = sqliteTable(
     bannerListingId: integer('banner_listing_id'),
     status: text('status', { enum: GALLERY_STATUS }).notNull().default('pending'),
     featured: integer('featured', { mode: 'boolean' }).notNull().default(false),
+    // Example gallery shown to illustrate the marketplace: works can be viewed, not bought or enquired about.
+    showcase: integer('showcase', { mode: 'boolean' }).notNull().default(false),
     reviewNote: text('review_note'),
     // Stripe Connect (Express) account that receives the gallery's share of each sale.
     stripeAccountId: text('stripe_account_id'),
