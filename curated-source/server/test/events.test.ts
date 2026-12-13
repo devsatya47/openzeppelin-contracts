@@ -83,3 +83,16 @@ test('events: anyone submits, admin approves, only current events are listed', a
   assert.equal((await api('POST', '/events', ev({ title: 'Kochi-Muziris Biennale', type: 'biennale', city: 'Kochi' }), mod)).body.event.status, 'approved');
   assert.equal((await api('GET', '/events?type=biennale')).body.events.length, 1);
 });
+
+test('tours pop-up settings: admins set the image and headline, visitors receive them', async () => {
+  const mod = (await api('POST', '/auth/login', { email: 'mod@t.io', password: 'Password#1' })).body.token;
+  const user = (await api('POST', '/auth/login', { email: 'ravi@t.io', password: 'Password#1' })).body.token;
+  assert.deepEqual((await api('GET', '/config')).body.tourPopup, { enabled: true, headline: 'Paint the world with the masters', imageUrl: null, imageThumbUrl: null });
+  const body = { enabled: true, headline: 'Paint the Himalayas', imageUrl: '/uploads/p.webp', imageThumbUrl: '/uploads/p-t.webp' };
+  assert.equal((await api('PUT', '/admin/settings/tour-popup', body, user)).status, 403);
+  assert.equal((await api('PUT', '/admin/settings/tour-popup', { ...body, imageUrl: 'https://evil.example/x.png' }, mod)).status, 400, 'own uploads only');
+  assert.equal((await api('PUT', '/admin/settings/tour-popup', body, mod)).status, 200);
+  assert.deepEqual((await api('GET', '/config')).body.tourPopup, body);
+  await api('PUT', '/admin/settings/tour-popup', { ...body, enabled: false }, mod);
+  assert.equal((await api('GET', '/config')).body.tourPopup.enabled, false);
+});

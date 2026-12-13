@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Page } from '../../components/Layout';
 import { OrderRow } from '../../components/OrderRow';
+import { MediaUploader } from '../../components/MediaUploader';
 import { Empty, ErrorNote, Field, Notice, OrderPill, Spinner, Stat, StatusPill, Tabs } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { useCategories } from '../../lib/catalog';
 import { date, money, ORDER_STATUS } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
-import type { ArtEvent, Course, Order, OrderStatus, Role, Tour } from '../../lib/types';
+import type { ArtEvent, Course, Media, Order, OrderStatus, Role, Tour } from '../../lib/types';
 
 type Tab = 'overview' | 'vendors' | 'tours' | 'events' | 'courses' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
 
@@ -186,6 +187,53 @@ function EventsAdminTab() {
   );
 }
 
+/** Image and headline of the painting-tours invitation that slides in for visitors. */
+function TourPopupSettingsCard() {
+  const { data, reload } = useApi<{ tourPopup: { enabled: boolean; headline: string; imageUrl: string | null; imageThumbUrl: string | null } }>('/admin/settings/tour-popup');
+  const [form, setForm] = useState<{ enabled: boolean; headline: string; image: Media[] } | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [saved, setSaved] = useState(false);
+  if (!data) return null;
+  const p = data.tourPopup;
+  const f = form ?? { enabled: p.enabled, headline: p.headline, image: p.imageUrl ? [{ kind: 'image' as const, url: p.imageUrl, thumbUrl: p.imageThumbUrl ?? p.imageUrl, width: null, height: null }] : [] };
+  const save = async () => {
+    setError(null);
+    setSaved(false);
+    try {
+      await api('/admin/settings/tour-popup', { method: 'PUT', body: { enabled: f.enabled, headline: f.headline, imageUrl: f.image[0]?.url ?? null, imageThumbUrl: f.image[0]?.thumbUrl ?? null } });
+      setSaved(true);
+      setForm(null);
+      reload();
+    } catch (e) {
+      setError(e);
+    }
+  };
+  return (
+    <div className="card mb-10 grid gap-6 p-6 lg:grid-cols-[1fr_1fr]">
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-2xl">Tours pop-up</h3>
+          <p className="mt-1 text-sm text-mute">Slides in from the left 30 seconds into a visit. Use a landscape photo of painting outdoors (about 1600 × 1000 px). Without a photo, the built-in gold illustration is shown.</p>
+        </div>
+        <Field label="Headline"><input value={f.headline} onChange={(e) => setForm({ ...f, headline: e.target.value })} className="field" maxLength={80} /></Field>
+        <label className="flex items-center gap-3 text-sm text-mute">
+          <input type="checkbox" checked={f.enabled} onChange={(e) => setForm({ ...f, enabled: e.target.checked })} className="h-4 w-4 accent-[#D4AF37]" /> Show the pop-up to visitors
+        </label>
+        <ErrorNote error={error} />
+        {saved && <Notice tone="ok">Saved. Visitors see the new pop-up from their next visit.</Notice>}
+        <div className="flex flex-wrap gap-3">
+          <button onClick={save} className="btn-gold btn-sm">Save pop-up</button>
+          {f.image.length > 0 && <button onClick={() => setForm({ ...f, image: [] })} className="btn-ghost btn-sm">Use built-in illustration</button>}
+        </div>
+      </div>
+      <div>
+        <span className="label">Image</span>
+        <MediaUploader value={f.image} onChange={(m) => setForm({ ...f, image: m.slice(-1) })} endpoint="/admin/uploads" />
+      </div>
+    </div>
+  );
+}
+
 function ToursAdminTab() {
   const [status, setStatus] = useState('pending');
   const { data, reload } = useApi<{ tours: (Tour & { organiser: { name: string; email: string; phone: string; country: string } })[] }>(`/tours/admin/all${status ? `?status=${status}` : ''}`);
@@ -194,6 +242,7 @@ function ToursAdminTab() {
   const patch = (id: number, body: object) => run(() => api(`/tours/admin/${id}`, { method: 'PATCH', body }));
   return (
     <div>
+      <TourPopupSettingsCard />
       <p className="mb-4 max-w-3xl text-sm text-mute">
         Check each tour before approving: realistic itinerary and price, accommodation, meals and local logistics included, and clear payment and cancellation
         terms. You can ask the organiser for copies of their licences and insurance under the Tour Organiser Agreement.

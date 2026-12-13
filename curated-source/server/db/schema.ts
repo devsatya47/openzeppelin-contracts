@@ -510,3 +510,10 @@ export const enrolments = sqliteTable(
   },
   (t) => [index('enrolments_course_idx').on(t.courseId), index('enrolments_student_idx').on(t.studentId), uniqueIndex('enrolments_reference_idx').on(t.reference)],
 );
+
+/** Site-wide settings edited by admins (e.g. the painting-tours pop-up). One JSON value per key. */
+export const siteSettings = sqliteTable('site_settings', {
+  key: text('key').primaryKey(),
+  value: text('value', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+});
