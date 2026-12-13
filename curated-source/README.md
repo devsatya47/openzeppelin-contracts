@@ -84,6 +84,10 @@ Set `AUTO_SEED_DEMO=true` to have the server load the demo data itself on first 
 - **Price on request:** a work can hide its price. Collectors send an enquiry instead of buying online, and the gallery answers from the **Price enquiries** tab
 - **Public gallery page** (`/galleries/:slug`) lists every work on view in the gallery's chosen order. Its banner is either an uploaded cover image or one of the gallery's own works, picked under **Gallery profile**
 
+**Painting tours & events**
+- `/tours`: painting tours listed by organisers who accept the Tour Organiser Agreement and are approved per tour (Admin → Tours). The price shown is the organiser's price plus the booking fee; participants book by paying only the fee online and pay the rest at the destination. A floating invitation to the tours appears 30 seconds into a visit.
+- `/events`: art fairs, expos, biennales and festivals worldwide. Anyone signed in can submit one; it appears after approval (Admin → Events). Past events drop off automatically.
+
 **Escrow, orders & dashboards**
 - Escrow state machine (`server/lib/escrow.ts`): `pending → in_escrow → dispatched → delivered → released`, with off-ramps:
   - `cancelled`: unpaid reservations expire automatically after 30 minutes

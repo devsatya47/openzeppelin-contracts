@@ -402,3 +402,36 @@ export const tourBookings = sqliteTable(
   },
   (t) => [index('tour_bookings_tour_idx').on(t.tourId), index('tour_bookings_participant_idx').on(t.participantId)],
 );
+
+/* ---------- Art events (fairs, expos, biennales) ---------- */
+
+export const EVENT_TYPES = ['fair', 'expo', 'biennale', 'exhibition', 'festival', 'auction', 'other'] as const;
+export const EVENT_STATUS = ['pending', 'approved', 'rejected'] as const;
+
+/** Listings of art events worldwide. Submitted by anyone signed in; public after an admin approves them. */
+export const events = sqliteTable(
+  'events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    submittedById: integer('submitted_by_id').references(() => users.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    type: text('type', { enum: EVENT_TYPES }).notNull().default('fair'),
+    host: text('host').notNull().default(''),
+    venue: text('venue').notNull().default(''),
+    city: text('city').notNull(),
+    country: text('country').notNull(),
+    startDate: text('start_date').notNull(), // YYYY-MM-DD
+    endDate: text('end_date').notNull(),
+    website: text('website').notNull(),
+    ticketInfo: text('ticket_info').notNull().default(''),
+    description: text('description').notNull().default(''),
+    imageUrl: text('image_url'),
+    imageThumbUrl: text('image_thumb_url'),
+    status: text('status', { enum: EVENT_STATUS }).notNull().default('pending'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('events_status_idx').on(t.status, t.endDate), index('events_submitter_idx').on(t.submittedById)],
+);

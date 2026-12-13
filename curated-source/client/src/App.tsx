@@ -15,6 +15,9 @@ const Login = lazyPage(() => import('./pages/Login'));
 const AuthComplete = lazyPage(() => import('./pages/AuthComplete'));
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
 const Tours = lazyPage(() => import('./pages/tours/Tours'));
+const Events = lazyPage(() => import('./pages/events/Events'));
+const EventPage = lazyPage(() => import('./pages/events/EventPage'));
+const SubmitEvent = lazyPage(() => import('./pages/events/SubmitEvent'));
 const TourPage = lazyPage(() => import('./pages/tours/TourPage'));
 const MyTourBookings = lazyPage(() => import('./pages/tours/MyTourBookings'));
 const Organiser = lazyPage(() => import('./pages/tours/Organiser'));
@@ -59,6 +62,9 @@ export function App() {
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="sell" element={<Sell />} />
           <Route path="tours" element={<Tours />} />
+          <Route path="events" element={<Events />} />
+          <Route path="events/submit" element={<Guard><SubmitEvent /></Guard>} />
+          <Route path="events/:slug" element={<EventPage />} />
           <Route path="tours/bookings" element={<Guard><MyTourBookings /></Guard>} />
           <Route path="tours/:slug" element={<TourPage />} />
           <Route path="organiser" element={<Guard><Organiser /></Guard>} />

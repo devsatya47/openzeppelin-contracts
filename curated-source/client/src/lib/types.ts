@@ -168,3 +168,23 @@ export type TourBooking = {
   status: 'pending_payment' | 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
   createdAt: string;
 };
+
+export type ArtEvent = {
+  id: number;
+  title: string;
+  slug: string;
+  type: 'fair' | 'expo' | 'biennale' | 'exhibition' | 'festival' | 'auction' | 'other';
+  host: string;
+  venue: string;
+  city: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  website: string;
+  ticketInfo: string;
+  description: string;
+  imageUrl: string | null;
+  imageThumbUrl: string | null;
+  status?: 'pending' | 'approved' | 'rejected';
+  reviewNote?: string | null;
+};

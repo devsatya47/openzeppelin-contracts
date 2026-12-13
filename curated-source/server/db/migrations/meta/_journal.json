@@ -71,6 +71,13 @@
       "when": 1797171428573,
       "tag": "0009_painting_tours",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797172446811,
+      "tag": "0010_art_events",
+      "breakpoints": true
     }
   ]
 }

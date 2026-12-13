@@ -17,6 +17,7 @@ import { ordersRouter } from './routes/orders';
 import { vendorRouter } from './routes/vendor';
 import { adminRouter } from './routes/admin';
 import { toursRouter } from './routes/tours';
+import { eventsRouter } from './routes/events';
 import { handleStripeEvent, paymentsEnabled, stripe } from './lib/payments';
 
 export function createApp() {
@@ -112,6 +113,7 @@ export function createApp() {
   api.use('/vendor', vendorRouter);
   api.use('/admin', adminRouter);
   api.use('/tours', toursRouter);
+  api.use('/events', eventsRouter);
   api.use('/', catalogRouter);
   api.use(notFoundHandler);
 

@@ -8,9 +8,9 @@ import { useAuth } from '../../lib/auth';
 import { useCategories } from '../../lib/catalog';
 import { date, money, ORDER_STATUS } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
-import type { Order, OrderStatus, Role, Tour } from '../../lib/types';
+import type { ArtEvent, Order, OrderStatus, Role, Tour } from '../../lib/types';
 
-type Tab = 'overview' | 'vendors' | 'tours' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
+type Tab = 'overview' | 'vendors' | 'tours' | 'events' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
 
 type Overview = {
   gmvCents: number;
@@ -72,6 +72,51 @@ function OverviewTab({ data, go }: { data: Overview; go: (t: Tab) => void }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function EventsAdminTab() {
+  const [status, setStatus] = useState('pending');
+  const { data, reload } = useApi<{ events: (ArtEvent & { submittedBy: { name: string; email: string } | null })[] }>(`/events/admin/all${status ? `?status=${status}` : ''}`);
+  const { error, run } = useAction(reload);
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const patch = (id: number, body: object) => run(() => api(`/events/admin/${id}`, { method: 'PATCH', body }));
+  const remove = (id: number) => window.confirm('Delete this event permanently?') && run(() => api(`/events/admin/${id}`, { method: 'DELETE' }));
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        {['pending', 'approved', 'rejected', ''].map((s) => (
+          <button key={s} onClick={() => setStatus(s)} className={`border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] ${status === s ? 'border-gold text-gold' : 'border-line text-mute'}`}>{s || 'all'}</button>
+        ))}
+        <Link to="/events/submit" className="btn-ghost btn-sm ml-auto">Add an event</Link>
+      </div>
+      <ErrorNote error={error} />
+      {!data ? <Spinner /> : data.events.length === 0 ? <Empty title="Nothing to review" /> : (
+        <div className="space-y-4">
+          {data.events.map((e) => (
+            <div key={e.id} className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-3"><h3 className="font-serif text-2xl">{e.title}</h3><StatusPill status={e.status ?? 'pending'} /></div>
+                <p className="mt-1 text-sm text-mute">{e.type} · {e.startDate} to {e.endDate} · {[e.venue, e.city, e.country].filter(Boolean).join(', ')}</p>
+                <p className="mt-1 text-xs text-faint">
+                  <a href={e.website} target="_blank" rel="noopener noreferrer nofollow" className="text-gold">{e.website}</a>
+                  {e.submittedBy && <> · submitted by {e.submittedBy.name} ({e.submittedBy.email})</>}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 lg:w-[420px]">
+                <input value={notes[e.id] ?? ''} onChange={(ev) => setNotes({ ...notes, [e.id]: ev.target.value })} placeholder="Note to submitter (optional)" className="field py-2 text-xs" />
+                <div className="flex flex-wrap gap-2">
+                  {e.status !== 'approved' && <button onClick={() => patch(e.id, { status: 'approved', reviewNote: notes[e.id] })} className="btn-gold btn-sm">Approve</button>}
+                  {e.status !== 'rejected' && <button onClick={() => patch(e.id, { status: 'rejected', reviewNote: notes[e.id] })} className="btn-ghost btn-sm">{e.status === 'approved' ? 'Take down' : 'Reject'}</button>}
+                  <Link to={`/events/${e.slug}`} className="btn-ghost btn-sm">View</Link>
+                  <button onClick={() => remove(e.id)} className="btn-ghost btn-sm">Delete</button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -577,6 +622,7 @@ export default function AdminDashboard() {
   const overview = useApi<Overview>(`/admin/overview?t=${tab}`);
   const go = (t: Tab) => setParams({ tab: t });
   const o = overview.data;
+  const pendingEvents = useApi<{ events: ArtEvent[] }>(`/events/admin/all?status=pending&t=${tab}`);
   const pendingTours = useApi<{ tours: Tour[] }>(`/tours/admin/all?status=pending&t=${tab}`);
 
   return (
@@ -594,6 +640,7 @@ export default function AdminDashboard() {
           { id: 'overview', label: 'Overview' },
           { id: 'vendors', label: 'Vendors', badge: o?.pendingGalleries },
           { id: 'tours', label: 'Tours', badge: pendingTours.data?.tours.length },
+          { id: 'events', label: 'Events', badge: pendingEvents.data?.events.length },
           { id: 'taxonomy', label: 'Taxonomy', badge: o?.pendingCategories },
           { id: 'disputes', label: 'Disputes', badge: o?.openDisputes },
           { id: 'orders', label: 'Orders' },
@@ -606,6 +653,7 @@ export default function AdminDashboard() {
       {tab === 'overview' && (o ? <OverviewTab data={o} go={go} /> : <Spinner />)}
       {tab === 'vendors' && <VendorsTab />}
       {tab === 'tours' && <ToursAdminTab />}
+      {tab === 'events' && <EventsAdminTab />}
       {tab === 'taxonomy' && <TaxonomyTab />}
       {tab === 'disputes' && <DisputesTab />}
       {tab === 'orders' && <OrdersTab />}
