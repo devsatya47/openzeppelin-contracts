@@ -386,6 +386,7 @@ function AuditTab() {
 
 type DemoPlan = {
   present: boolean;
+  showcaseActive: boolean;
   users: { id: number; email: string; name: string; role: string }[];
   galleries: { id: number; name: string }[];
   listingCount: number;
@@ -401,9 +402,24 @@ function GoLiveTab() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<null | { removedUsers: number; removedGalleries: number; removedListings: number; removedOrders: number; suspendedStaff: string[] }>(null);
+  const [showcased, setShowcased] = useState<null | { showcaseGalleries: number; showcaseListings: number; lockedAccounts: number }>(null);
   if (!data) return <Spinner />;
   const selfOnDemoPassword = data.staffWithDemoPassword.some((s) => s.self);
   const blocked = selfOnDemoPassword || data.holdingLiveMoney.length > 0;
+
+  const keepAsShowcase = async () => {
+    if (!window.confirm('Keep the demo galleries as a showcase? Prices are hidden, nothing can be bought, and the demo logins are locked.')) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setShowcased(await api('/admin/demo/showcase', { body: {} }));
+      reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const run = async () => {
     if (!window.confirm('Permanently delete all demo content? This cannot be undone.')) return;
@@ -449,6 +465,23 @@ function GoLiveTab() {
             {data.galleries.length > 0 && <p className="text-sm text-mute">Galleries: {data.galleries.map((g) => g.name).join(', ')}.</p>}
             {data.users.length > 0 && <p className="text-xs text-faint">Accounts: {data.users.map((u) => u.email).join(', ')}.</p>}
             <p className="text-xs text-faint">Orders include any test purchases made on demo works, by any account.</p>
+            <div className="card space-y-3 p-6">
+              <h3 className="text-2xl">Option 1: keep them as a showcase</h3>
+              <p className="text-sm text-mute">
+                The demo galleries and works stay visible, marked “Showcase”, so visitors can see what Curated Art is about. Prices are hidden, nothing can be
+                bought or enquired about, the invented reviews and Q&amp;A are hidden, and every demo login is locked. You can still remove them later.
+              </p>
+              {showcased && (
+                <Notice tone="ok">Showcase mode is on for {showcased.showcaseGalleries} galleries and {showcased.showcaseListings} works. {showcased.lockedAccounts} demo logins locked.</Notice>
+              )}
+              {data.showcaseActive && !showcased && <Notice tone="ok">Showcase mode is on.</Notice>}
+              {!data.showcaseActive && !showcased && (
+                <button onClick={keepAsShowcase} className="btn-gold" disabled={busy || selfOnDemoPassword}>
+                  Keep as showcase
+                </button>
+              )}
+            </div>
+            <h3 className="pt-2 text-2xl">Option 2: remove them completely</h3>
             {data.staffWithDemoPassword.filter((s) => !s.self).length > 0 && (
               <Notice tone="warn">
                 These staff accounts still use a public demo password and will be suspended: {data.staffWithDemoPassword.filter((s) => !s.self).map((s) => s.email).join(', ')}.

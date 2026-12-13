@@ -1,0 +1,1 @@
+ALTER TABLE `galleries` ADD `showcase` integer DEFAULT false NOT NULL;

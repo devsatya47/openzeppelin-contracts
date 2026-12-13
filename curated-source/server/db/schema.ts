@@ -47,6 +47,8 @@ export const galleries = sqliteTable(
     bannerListingId: integer('banner_listing_id'),
     status: text('status', { enum: GALLERY_STATUS }).notNull().default('pending'),
     featured: integer('featured', { mode: 'boolean' }).notNull().default(false),
+    // Example gallery shown to illustrate the marketplace: works can be viewed, not bought or enquired about.
+    showcase: integer('showcase', { mode: 'boolean' }).notNull().default(false),
     reviewNote: text('review_note'),
     // Stripe Connect (Express) account that receives the gallery's share of each sale.
     stripeAccountId: text('stripe_account_id'),
@@ -306,4 +308,18 @@ export const enquiries = sqliteTable(
     ...timestamps,
   },
   (t) => [index('enquiries_gallery_idx').on(t.galleryId)],
+);
+
+/** One-time "forgot password" links. Only a hash of the token is stored; the link expires after an hour. */
+export const passwordResets = sqliteTable(
+  'password_resets',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: text('expires_at').notNull(),
+    usedAt: text('used_at'),
+    ...timestamps,
+  },
+  (t) => [index('password_resets_user_idx').on(t.userId)],
 );

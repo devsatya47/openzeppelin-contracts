@@ -74,8 +74,9 @@ catalogRouter.get('/galleries', (req, res) => {
       coverUrl: galleries.coverUrl,
       bannerListingId: galleries.bannerListingId,
       featured: galleries.featured,
+      showcase: galleries.showcase,
       listingCount: sql<number>`(select count(*) from listings l where l.gallery_id = ${galleries.id} and l.status in ('active','reserved'))`,
-      rating: sql<number | null>`(select avg(rating) from reviews r where r.gallery_id = ${galleries.id})`,
+      rating: sql<number | null>`(case when ${galleries.showcase} then null else (select avg(rating) from reviews r where r.gallery_id = ${galleries.id}) end)`,
     })
     .from(galleries)
     .where(and(eq(galleries.status, 'approved'), featuredOnly ? eq(galleries.featured, true) : undefined))
@@ -96,7 +97,8 @@ catalogRouter.get('/galleries/:slug', (req, res) => {
     .orderBy(asc(listings.sortOrder), desc(listings.createdAt))
     .all()
     .map((r) => r.l);
-  const reviewRows = db
+  // Showcase galleries are illustrations: they never show reviews.
+  const reviewRows = gallery.showcase ? [] : db
     .select({ id: reviews.id, rating: reviews.rating, body: reviews.body, createdAt: reviews.createdAt, buyer: users.name, listing: listings.title })
     .from(reviews)
     .innerJoin(users, eq(users.id, reviews.buyerId))
@@ -105,7 +107,7 @@ catalogRouter.get('/galleries/:slug', (req, res) => {
     .orderBy(desc(reviews.createdAt))
     .limit(20)
     .all();
-  const rating = db.select({ avg: avg(reviews.rating), n: count() }).from(reviews).where(eq(reviews.galleryId, gallery.id)).get();
+  const rating = gallery.showcase ? null : db.select({ avg: avg(reviews.rating), n: count() }).from(reviews).where(eq(reviews.galleryId, gallery.id)).get();
   const { reviewNote: _note, ownerId: _owner, stripeAccountId: _acct, stripePayoutsEnabled: _payouts, ...publicGallery } = gallery;
   res.json({
     gallery: { ...publicGallery, ...galleryBanner(gallery), rating: rating?.avg ? Number(rating.avg) : null, reviewCount: rating?.n ?? 0 },
@@ -283,7 +285,7 @@ catalogRouter.get('/listings/:slug', (req, res) => {
 
   if (!isOwner) db.update(listings).set({ views: sql`${listings.views} + 1` }).where(eq(listings.id, row.l.id)).run();
 
-  const qa = db
+  const qa = row.g.showcase ? [] : db
     .select({ id: questions.id, body: questions.body, answer: questions.answer, answeredAt: questions.answeredAt, createdAt: questions.createdAt, asker: users.name })
     .from(questions)
     .innerJoin(users, eq(users.id, questions.askerId))
@@ -291,7 +293,7 @@ catalogRouter.get('/listings/:slug', (req, res) => {
     .orderBy(desc(questions.createdAt))
     .all()
     .map((x) => ({ ...x, asker: x.asker.split(' ')[0] }));
-  const rating = db.select({ avg: avg(reviews.rating), n: count() }).from(reviews).where(eq(reviews.galleryId, row.g.id)).get();
+  const rating = row.g.showcase ? null : db.select({ avg: avg(reviews.rating), n: count() }).from(reviews).where(eq(reviews.galleryId, row.g.id)).get();
   const related = db
     .select({ l: listings })
     .from(listings)
@@ -312,6 +314,7 @@ catalogRouter.get('/listings/:slug', (req, res) => {
         slug: row.g.slug,
         tagline: row.g.tagline,
         location: row.g.location,
+        showcase: row.g.showcase,
         rating: rating?.avg ? Number(rating.avg) : null,
         reviewCount: rating?.n ?? 0,
       },
@@ -342,6 +345,7 @@ catalogRouter.post('/listings/:id/enquiries', requirePermission('order:create'),
     .get();
   if (!row || row.g.status !== 'approved' || !['active', 'reserved'].includes(row.l.status)) throw notFound('Listing not found');
   if (row.g.ownerId === user.id) throw badRequest('This is your own work');
+  if (row.g.showcase) throw badRequest('This work is part of our showcase and is not for sale. Please contact us about similar works.');
   if (!row.l.priceOnRequest && row.l.priceCents <= config.maxPriceCents) throw badRequest('This work can be bought online');
   const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
   const recent = db
@@ -361,8 +365,14 @@ catalogRouter.post('/listings/:id/enquiries', requirePermission('order:create'),
 
 catalogRouter.post('/listings/:id/questions', requirePermission('question:ask'), (req, res) => {
   const body = z.object({ body: z.string().trim().min(5).max(1000) }).parse(req.body);
-  const listing = db.select({ id: listings.id }).from(listings).where(eq(listings.id, Number(req.params.id))).get();
+  const listing = db
+    .select({ id: listings.id, showcase: galleries.showcase })
+    .from(listings)
+    .innerJoin(galleries, eq(galleries.id, listings.galleryId))
+    .where(eq(listings.id, Number(req.params.id)))
+    .get();
   if (!listing) throw notFound('Listing not found');
+  if (listing.showcase) throw badRequest('This work is part of our showcase. Please contact us with any questions.');
   const user = currentUser(req);
   const created = db.insert(questions).values({ listingId: listing.id, askerId: user.id, body: body.body }).returning().get();
   audit(req, 'question.ask', 'listing', listing.id, { questionId: created.id });

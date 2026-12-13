@@ -11,7 +11,7 @@ import { useApi, useDocumentTitle } from '../lib/hooks';
 import type { Listing } from '../lib/types';
 
 type Resp = {
-  gallery: { id: number; name: string; tagline: string; bio: string; location: string; coverUrl: string | null; bannerUrl: string | null; bannerWork: { title: string; slug: string; artist: string } | null; rating: number | null; reviewCount: number; createdAt: string };
+  gallery: { id: number; name: string; tagline: string; bio: string; location: string; coverUrl: string | null; bannerUrl: string | null; bannerWork: { title: string; slug: string; artist: string } | null; showcase?: boolean; rating: number | null; reviewCount: number; createdAt: string };
   listings: Listing[];
   reviews: { id: number; rating: number; body: string; createdAt: string; buyer: string; listing: string }[];
 };
@@ -29,7 +29,10 @@ export default function GalleryPage() {
         {g.bannerUrl && <img src={mediaUrl(g.bannerUrl)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />}
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-ink/20" />
         <Page className="relative pb-16 pt-40">
-          <div className="eyebrow mb-4 flex items-center gap-2"><MapPin size={12} /> {g.location}</div>
+          <div className="eyebrow mb-4 flex items-center gap-2">
+            <MapPin size={12} /> {g.location}
+            {g.showcase && <span className="ml-2 border border-line px-2 py-0.5 text-[9px] tracking-[0.2em] text-mute">Showcase</span>}
+          </div>
           <h1 className="text-6xl sm:text-7xl">{g.name}</h1>
           <p className="mt-4 font-serif text-2xl italic text-mute">{g.tagline}</p>
           {g.rating && (
@@ -52,6 +55,12 @@ export default function GalleryPage() {
           <div>
             <div className="eyebrow mb-4">About the gallery</div>
             <p className="leading-relaxed text-mute">{g.bio}</p>
+            {g.showcase && (
+              <p className="mt-6 border-l border-gold/40 pl-4 text-sm leading-relaxed text-faint">
+                This is a showcase gallery: it illustrates the kind of galleries and work Curated Art presents. Its works are not for sale.{' '}
+                <Link to="/sell" className="text-gold hover:underline">Open your own gallery</Link>.
+              </p>
+            )}
             {data.reviews.length > 0 && (
               <div className="mt-12">
                 <div className="eyebrow mb-4">Collector reviews</div>

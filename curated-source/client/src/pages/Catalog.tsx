@@ -135,6 +135,8 @@ export default function Catalog() {
         </ul>
       </FilterGroup>
 
+      {/* Hidden when no work on view has a stated price (e.g. only showcase pieces). */}
+      {(!data || data.facets.price.max > 0) && (
       <FilterGroup title="Price (USD)">
         <form
           className="flex items-center gap-2"
@@ -161,6 +163,7 @@ export default function Catalog() {
         </div>
         {data && <p className="mt-3 text-xs text-faint">Range: {money(data.facets.price.min)} – {money(data.facets.price.max)}</p>}
       </FilterGroup>
+      )}
 
       <FilterGroup title="Medium">
         <div className="max-h-56 overflow-y-auto pr-1">

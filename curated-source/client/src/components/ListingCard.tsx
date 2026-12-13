@@ -8,12 +8,13 @@ export function ListingCard({ listing, priority = false }: { listing: Listing; p
     <Link to={`/listing/${listing.slug}`} className="group block animate-fade-up" data-priority={priority || undefined}>
       <div className="relative border border-transparent transition-colors duration-500 group-hover:border-gold/30">
         <ArtFrame media={listing.cover} alt={`${listing.title} by ${listing.artist}`} />
-        {listing.status === 'reserved' && (
+        {listing.gallery?.showcase ? (
+          <span className="absolute left-3 top-3 bg-ink/80 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-mute backdrop-blur">Showcase</span>
+        ) : listing.status === 'reserved' ? (
           <span className="absolute left-3 top-3 bg-ink/80 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-gold backdrop-blur">Reserved</span>
-        )}
-        {listing.status === 'sold' && (
+        ) : listing.status === 'sold' ? (
           <span className="absolute left-3 top-3 bg-ink/80 px-2 py-1 text-[9px] uppercase tracking-[0.2em] text-mute backdrop-blur">Sold</span>
-        )}
+        ) : null}
       </div>
       <div className="mt-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -24,7 +25,7 @@ export function ListingCard({ listing, priority = false }: { listing: Listing; p
           </p>
           {listing.gallery && <p className="mt-1 truncate text-[11px] uppercase tracking-[0.18em] text-faint">{listing.gallery.name}</p>}
         </div>
-        <div className="shrink-0 pt-1 text-sm tabular-nums text-gold">{listingPrice(listing)}</div>
+        <div className={`shrink-0 pt-1 text-sm tabular-nums ${listing.gallery?.showcase ? 'text-[11px] uppercase tracking-[0.18em] text-faint' : 'text-gold'}`}>{listingPrice(listing)}</div>
       </div>
     </Link>
   );

@@ -73,7 +73,12 @@ export function createApp() {
   );
   // Slow down mass sign-ups and password-change guessing.
   const writeLimiter = rateLimit({ windowMs: 15 * 60_000, limit: config.isProd ? 30 : 1000, standardHeaders: true, legacyHeaders: false });
-  api.post(['/auth/register', '/auth/change-password', '/auth/change-email'], writeLimiter);
+  api.post(['/auth/register', '/auth/change-password', '/auth/change-email', '/auth/reset-password'], writeLimiter);
+  // Reset emails: a few per network per 15 minutes, so the form can't be used to flood inboxes.
+  api.post(
+    '/auth/forgot-password',
+    rateLimit({ windowMs: 15 * 60_000, limit: config.isProd ? 5 : 1000, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many reset requests. Please try again in 15 minutes.' } }),
+  );
   // Browser crash reports from the web app's error boundary; they appear in the server log (Render → Logs).
   api.post(
     '/client-errors',

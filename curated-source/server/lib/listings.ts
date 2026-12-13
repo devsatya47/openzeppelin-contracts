@@ -18,7 +18,7 @@ export function hydrateListings(rows: ListingRow[]) {
     .orderBy(asc(listingMedia.position))
     .all();
   const gals = db
-    .select({ id: galleries.id, name: galleries.name, slug: galleries.slug, location: galleries.location })
+    .select({ id: galleries.id, name: galleries.name, slug: galleries.slug, location: galleries.location, showcase: galleries.showcase })
     .from(galleries)
     .where(inArray(galleries.id, [...new Set(rows.map((r) => r.galleryId))]))
     .all();

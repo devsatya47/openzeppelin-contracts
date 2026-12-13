@@ -42,6 +42,14 @@ export const config = {
     // Country of the platform's own Stripe account (FITMORF LTD, United Kingdom).
     platformCountry: (env.STRIPE_PLATFORM_COUNTRY ?? 'GB').toUpperCase(),
   },
+  // Outgoing email (password resets) over SMTP: your mailbox provider or an email service.
+  mail: {
+    host: env.SMTP_HOST?.trim() ?? '',
+    port: Number(env.SMTP_PORT ?? 465),
+    user: env.SMTP_USER?.trim() ?? '',
+    pass: env.SMTP_PASS ?? '',
+    from: env.MAIL_FROM?.trim() || 'Curated Art <support@curated-art.shop>',
+  },
   // One-click demo sign-in buttons on the login page. Off in production unless explicitly enabled.
   showDemoLogins: env.SHOW_DEMO_LOGINS ? env.SHOW_DEMO_LOGINS === 'true' : !isProd,
   // Load the demo catalogue on boot when the database is empty (used for one-click hosted deployments).
