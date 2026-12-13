@@ -19,6 +19,7 @@ import { adminRouter } from './routes/admin';
 import { toursRouter } from './routes/tours';
 import { eventsRouter } from './routes/events';
 import { coursesRouter } from './routes/courses';
+import { getSetting } from './lib/settings';
 import { handleStripeEvent, paymentsEnabled, stripe } from './lib/payments';
 
 export function createApp() {
@@ -107,6 +108,7 @@ export function createApp() {
       oauthProviders: enabledProviders(),
       payments: paymentsEnabled() ? 'stripe' : 'demo',
       courseTeacherShare: config.courseTeacherShare,
+      tourPopup: getSetting('tourPopup'),
     }),
   );
   api.use('/auth/oauth', oauthRouter);

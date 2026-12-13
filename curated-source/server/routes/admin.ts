@@ -23,6 +23,10 @@ import { slugify } from '../lib/util';
 import { galleryBalance } from '../lib/escrow';
 import { withListings } from './orders';
 import { demoPlan, removeDemoContent, showcaseDemoContent } from '../lib/demoContent';
+import multer from 'multer';
+import { config } from '../config';
+import { storeMedia } from '../lib/images';
+import { getSetting, setSetting } from '../lib/settings';
 
 export const adminRouter = Router();
 adminRouter.use(requirePermission('admin:access'));
@@ -311,4 +315,30 @@ adminRouter.post('/demo/showcase', requirePermission('user:manage'), async (req,
   const result = await showcaseDemoContent(currentUser(req).id);
   audit(req, 'demo.showcase', 'platform', null, result);
   res.json(result);
+});
+
+const adminUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 12 } });
+
+/** Images for site settings (e.g. the tours pop-up). */
+adminRouter.post('/uploads', requirePermission('vendor:moderate'), adminUpload.array('files', 12), async (req, res) => {
+  const f = (req.files as Express.Multer.File[] | undefined)?.[0];
+  if (!f) throw badRequest('No file received');
+  if (!f.mimetype.startsWith('image/')) throw badRequest('Please upload an image');
+  res.status(201).json({ media: [await storeMedia(f)] });
+});
+
+adminRouter.get('/settings/tour-popup', requirePermission('vendor:moderate'), (_req, res) => void res.json({ tourPopup: getSetting('tourPopup') }));
+
+adminRouter.put('/settings/tour-popup', requirePermission('vendor:moderate'), (req, res) => {
+  const body = z
+    .object({
+      enabled: z.boolean(),
+      headline: z.string().trim().min(4).max(80),
+      imageUrl: z.string().startsWith('/uploads/').nullable(),
+      imageThumbUrl: z.string().startsWith('/uploads/').nullable(),
+    })
+    .parse(req.body);
+  const saved = setSetting('tourPopup', body);
+  audit(req, 'settings.tour_popup', 'settings', null, body);
+  res.json({ tourPopup: saved });
 });

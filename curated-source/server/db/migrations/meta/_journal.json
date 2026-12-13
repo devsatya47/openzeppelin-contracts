@@ -85,6 +85,13 @@
       "when": 1797185359974,
       "tag": "0011_learners_hub",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797194048766,
+      "tag": "0012_site_settings",
+      "breakpoints": true
     }
   ]
 }

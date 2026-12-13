@@ -28,7 +28,7 @@ export function useApi<T>(path: string | null) {
   return { data, error, loading, reload, setData };
 }
 
-export type PlatformConfig = { commissionRate: number; transferFeeRate: number; tourBookingFeeRate: number; courseTeacherShare: number; policiesVersion: string; maxPriceCents: number; showDemoLogins: boolean; oauthProviders: ('google' | 'facebook')[]; payments: 'stripe' | 'demo' };
+export type PlatformConfig = { commissionRate: number; transferFeeRate: number; tourBookingFeeRate: number; courseTeacherShare: number; tourPopup?: { enabled: boolean; headline: string; imageUrl: string | null; imageThumbUrl: string | null }; policiesVersion: string; maxPriceCents: number; showDemoLogins: boolean; oauthProviders: ('google' | 'facebook')[]; payments: 'stripe' | 'demo' };
 
 /** Commission, policy version and price cap published by the API (with safe defaults while loading). */
 export function usePlatformConfig(): PlatformConfig {
