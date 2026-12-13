@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE } from '../../lib/site';
 
-export type LegalCtx = { commissionPct: number; maxPrice: string };
+export type LegalCtx = { commissionPct: number; transferPct: number; tourFeePct: number; teacherPct: number; maxPrice: string };
 export type LegalSection = { id: string; title: string; body: ReactNode };
 export type LegalDoc = { title: string; summary: string; sections: (ctx: LegalCtx) => LegalSection[] };
 
@@ -131,8 +131,52 @@ const terms: LegalDoc = {
       ),
     },
     {
+      id: 'tours',
+      title: '7. Painting tours',
+      body: (
+        <>
+          <p>
+            Painting tours on {SITE.name} are organised and run by independent organisers. Your contract for the tour, including travel, accommodation, meals and
+            workshops, is with the organiser named on the tour page, on the terms shown there. {SITE.name} is the booking platform: we do not provide the tour.
+          </p>
+          <p>
+            The price shown on each tour is the full price per person: the organiser’s price plus our booking fee. You book by paying only our booking fee online;
+            you pay the organiser’s price to the organiser at the destination, or as their terms state.
+          </p>
+          <p>
+            Your booking fee is refunded in full if the organiser declines your booking or cancels the tour, or if you cancel before the organiser confirms your
+            place. Once the organiser has confirmed your place, changes and cancellations are handled under the organiser’s terms, and our booking fee is not
+            refundable unless the tour does not go ahead. Because tours take place on specific dates, the 14-day cancellation right for online purchases does not
+            apply to them.
+          </p>
+          <p>
+            Please check the organiser’s terms, and arrange your own travel insurance, visas and flights unless the tour page says they are included. If something
+            goes wrong on a tour, contact the organiser first, and tell us at <Email />.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'courses',
+      title: '8. Online courses',
+      body: (
+        <>
+          <p>
+            Courses in the Learner’s Hub are created and taught by independent artists and galleries. When you enrol, you pay the course price to us and get
+            access to all its lessons for as long as the course is available on {SITE.name}, including if the teacher later takes it off sale.
+          </p>
+          <p>
+            Courses are digital content. When you enrol you ask for immediate access and agree that, once you start watching any lesson, you lose your 14-day right
+            to cancel. Until you have watched a lesson you may cancel within 14 days for a full refund. If a course is faulty or not as described, contact us and we
+            will put it right or refund you, as the law requires.
+          </p>
+          <p>Lessons are for your personal use. You may not copy, download, record, share or resell them.</p>
+        </>
+      ),
+    },
+    {
       id: 'content',
-      title: '7. Reviews, questions and other content',
+      title: '9. Reviews, questions and other content',
       body: (
         <>
           <p>
@@ -148,7 +192,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'ip',
-      title: '8. Intellectual property',
+      title: '10. Intellectual property',
       body: (
         <p>
           Buying a physical work gives you ownership of that object. It does not transfer the copyright in the work, which normally stays with the artist. Images and
@@ -158,7 +202,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'acceptable-use',
-      title: '9. Acceptable use',
+      title: '11. Acceptable use',
       body: (
         <ul>
           <li>Do not use the site for fraud, money laundering or any unlawful purpose.</li>
@@ -169,7 +213,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'liability',
-      title: '10. Our liability',
+      title: '12. Our liability',
       body: (
         <>
           <p>
@@ -186,12 +230,12 @@ const terms: LegalDoc = {
     },
     {
       id: 'changes',
-      title: '11. Changes to these terms',
+      title: '13. Changes to these terms',
       body: <p>We may update these terms from time to time. The version that applies to an order is the one you accepted at checkout.</p>,
     },
     {
       id: 'law',
-      title: '12. Governing law and disputes',
+      title: '14. Governing law and disputes',
       body: (
         <p>
           These terms are governed by the law of England and Wales. If you are a consumer, you may bring proceedings in England and Wales, or in your home part of
@@ -208,7 +252,7 @@ const terms: LegalDoc = {
 const sellerAgreement: LegalDoc = {
   title: 'Seller Agreement',
   summary: 'The agreement between Curated Art and the galleries, studios and artists who sell on the marketplace.',
-  sections: ({ commissionPct, maxPrice }) => [
+  sections: ({ commissionPct, transferPct, teacherPct, maxPrice }) => [
     whoWeAre,
     {
       id: 'eligibility',
@@ -275,8 +319,10 @@ const sellerAgreement: LegalDoc = {
             that amount within any 90-day period. Larger sales may only be arranged with our agreement, following the checks in section 7.
           </p>
           <p>
-            We charge a commission of <strong>{commissionPct}%</strong> of the price of each work sold (excluding shipping). The commission is deducted before the
-            sale proceeds are released to you. If we change our commission, we will give you at least 30 days’ notice, and it will not apply to existing orders.
+            For each work sold we charge a commission of <strong>{commissionPct}%</strong> of the price of the work (excluding shipping), plus a payment and transfer
+            charge of <strong>{transferPct}%</strong> of the total amount the buyer paid (price plus shipping). The payment and transfer charge covers card processing,
+            currency conversion and the cost of paying you. Both are deducted before the sale proceeds are released to you; each order shows the breakdown. If we
+            change these fees, we will give you at least 30 days’ notice, and the change will not apply to existing orders.
           </p>
           <p>
             Sale proceeds are held under our Buyer Protection and released when the buyer confirms receipt and releases payment, when a dispute is resolved in your
@@ -352,8 +398,33 @@ const sellerAgreement: LegalDoc = {
       ),
     },
     {
+      id: 'courses',
+      title: '10. Courses in the Learner’s Hub',
+      body: (
+        <>
+          <p>
+            You may publish video courses in our Learner’s Hub. Each course is reviewed by us before it goes on sale, and we may decline or remove any course.
+          </p>
+          <p>
+            Students pay the course price to us. You receive <strong>{teacherPct}%</strong> of the price of each sale; we keep the rest, from which we pay card
+            processing and video hosting costs. Your share is transferred to your payout account through our payment provider 14 days after the sale, so that
+            refunds and card disputes can be handled first. If a sale is refunded or reversed after you have been paid, you agree to repay your share.
+          </p>
+          <p>
+            You keep ownership of your course. You grant {SITE.name} a worldwide, non-exclusive licence to host, stream, display and promote it, and to let every
+            student who enrols keep watching it for as long as the course is available on {SITE.name}, including after you take it off sale.
+          </p>
+          <p>
+            You confirm that you own or have permission to use everything in your course, including music, images, artworks and the people shown, that it is your
+            own teaching and accurately described, and that it contains nothing unlawful, unsafe or offensive. You indemnify us against claims arising from your
+            course content.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'liability',
-      title: '10. Liability and indemnity',
+      title: '11. Liability and indemnity',
       body: (
         <p>
           You indemnify us against claims, losses and costs arising from your listings, the works you sell, or your breach of this agreement. Our liability to you is
@@ -363,7 +434,7 @@ const sellerAgreement: LegalDoc = {
     },
     {
       id: 'law',
-      title: '11. Governing law',
+      title: '12. Governing law',
       body: <p>This agreement is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction.</p>,
     },
   ],
@@ -681,9 +752,189 @@ const privacy: LegalDoc = {
   ],
 };
 
+/* -------------------------------------------------------------------------- */
+
+const organiserAgreement: LegalDoc = {
+  title: 'Tour Organiser Agreement',
+  summary:
+    'The terms for organisers who list painting tours, workshops and art trips on Curated Art. You run the tour and are responsible for it; we are the platform that lists it and takes bookings.',
+  sections: ({ tourFeePct }) => [
+    whoWeAre,
+    {
+      id: 'roles',
+      title: '1. Our roles',
+      body: (
+        <>
+          <p>
+            You are the organiser and sole provider of every tour you list, including its travel, accommodation, meals, transport, guiding and workshops. The
+            contract for the tour is between you and each participant, on the terms you publish with the listing.
+          </p>
+          <p>
+            {SITE.name} is an online platform. We publish your listing, market it, take booking requests and collect our own booking fee. We do not organise, sell,
+            combine or provide any travel, accommodation or workshop services, and we are not a party to your contract with participants. You must not describe
+            {' '}{SITE.name} as the organiser, operator or seller of your tours.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'licences',
+      title: '2. Licences, permissions and compliance',
+      body: (
+        <>
+          <p>You confirm, when you join and each time you publish a tour, that:</p>
+          <ul>
+            <li>
+              you hold, and will keep in force, every licence, registration, permit and approval required by the law of each country and region where your tours are
+              offered, sold or run;
+            </li>
+            <li>
+              this includes, where it applies to you: registration of your business and for tax (for example GST in India); any tourism or tour-operator
+              registration required by national or state authorities; permissions for workshops or painting in public places, heritage sites, parks or protected
+              areas; and the licences of the hotels, transport and guides you use;
+            </li>
+            <li>
+              if you sell tours that include flights to people in the United Kingdom, you hold the required ATOL protection, and you meet any obligations that the law
+              of the participants’ country places on you as the organiser of a package, including protection of their payments if you become insolvent;
+            </li>
+            <li>you hold suitable public liability insurance for your tours and activities;</li>
+            <li>
+              your tours, venues and activities meet local health, safety, fire and accessibility rules, and you carry out suitable risk assessments;
+            </li>
+            <li>you will tell participants clearly about any visa, vaccination, insurance or fitness requirements for your tours.</li>
+          </ul>
+          <p>
+            You will send us copies of these licences, registrations and insurance policies within 7 days if we ask, and tell us straight away if any of them
+            lapses, is refused or is withdrawn. We may hide or remove your tours until we are satisfied.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'listings',
+      title: '3. Your listings',
+      body: (
+        <>
+          <p>Each tour listing must be accurate, complete and kept up to date, including:</p>
+          <ul>
+            <li>dates, places, the itinerary and the main activities and workshops;</li>
+            <li>exactly what the price includes (for example accommodation, meals, local transport, materials) and what it does not (for example flights, visas, insurance);</li>
+            <li>your own tour price per participant, which participants pay you at the destination;</li>
+            <li>the maximum group size, the level of fitness or experience needed, and any age limits;</li>
+            <li>your cancellation and refund terms, and how participants can contact you.</li>
+          </ul>
+          <p>
+            You must not charge participants more than your tour price shown on {SITE.name}, ask them to pay our booking fee again, or ask for any other payment
+            before the tour beyond what your listing states.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'fees',
+      title: '4. Bookings and our booking fee',
+      body: (
+        <>
+          <p>
+            Each listing shows participants the full price per person: your tour price plus our booking fee of <strong>{tourFeePct}%</strong> of your tour price.
+            Participants book by paying only our booking fee online. The booking fee is the price of our own service (listing, marketing and handling the booking);
+            it is not a payment towards your tour price, and we keep it.
+          </p>
+          <p>
+            Participants pay your tour price directly to you at the destination, or as your listing states. You will confirm or decline each booking promptly,
+            normally within 3 working days, and give the participant your contact details, payment arrangements and terms.
+          </p>
+          <p>If we change the booking fee, the change will not apply to bookings already made.</p>
+        </>
+      ),
+    },
+    {
+      id: 'cancellations',
+      title: '5. Changes and cancellations',
+      body: (
+        <>
+          <p>
+            If you cancel a tour, or change its dates, place or main features, you must tell us and every booked participant straight away, and refund participants
+            as your terms and the law require.
+          </p>
+          <p>
+            When you cancel a tour, or decline a booking, we refund our booking fee to the participant. If a tour is cancelled for a reason within your control, you
+            agree to pay us an amount equal to the booking fees we refunded, which we may deduct from any amount we owe you.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'safety',
+      title: '6. Safety and conduct',
+      body: (
+        <ul>
+          <li>Use qualified, trustworthy leaders and instructors, and keep group sizes within what you can run safely.</li>
+          <li>Have emergency procedures, local emergency contacts and first-aid arrangements for every tour.</li>
+          <li>Treat participants with respect. Discrimination, harassment and unsafe behaviour are not tolerated.</li>
+          <li>Report any serious accident, injury, illness or complaint on a tour to us within 48 hours.</li>
+        </ul>
+      ),
+    },
+    {
+      id: 'data',
+      title: '7. Participants’ personal data',
+      body: (
+        <p>
+          You may use participants’ details only to run their booking and tour. You must keep them secure and handle them under the data protection laws that apply
+          to you, including India’s Digital Personal Data Protection Act 2023 and, for participants in the UK or EU, the UK GDPR and the GDPR.
+        </p>
+      ),
+    },
+    {
+      id: 'taxes',
+      title: '8. Your business and taxes',
+      body: (
+        <p>
+          You run an independent business. You are responsible for your own taxes on the tour price, including GST or VAT and income tax, and for your staff and
+          suppliers.
+        </p>
+      ),
+    },
+    {
+      id: 'indemnity',
+      title: '9. Responsibility and indemnity',
+      body: (
+        <>
+          <p>
+            You are responsible for everything that happens on and in connection with your tours. You indemnify {C.legalName} against all claims, losses, fines and
+            costs (including reasonable legal fees) arising from your tours, any injury, illness, loss or damage suffered by participants or others, any missing
+            licence, permission or insurance, or your breach of this agreement or of the law.
+          </p>
+          <p>
+            Our liability to you is limited to the booking fees we earned from your tours in the 12 months before the claim, except where the law does not allow this
+            limit. Nothing in this agreement limits liability for death or personal injury caused by negligence, or for fraud.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'suspension',
+      title: '10. Suspension and ending this agreement',
+      body: (
+        <p>
+          We may hide or remove any tour, or suspend your account, if we believe a listing is inaccurate, a licence or insurance is missing, participants may be at
+          risk, or you have broken this agreement. You may close your account at any time; this agreement continues to apply to tours already booked.
+        </p>
+      ),
+    },
+    {
+      id: 'law',
+      title: '11. Governing law',
+      body: <p>This agreement is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction.</p>,
+    },
+  ],
+};
+
 export const LEGAL_DOCS: Record<string, LegalDoc> = {
   terms,
   'seller-agreement': sellerAgreement,
+  'organiser-agreement': organiserAgreement,
   shipping,
   refunds,
   privacy,

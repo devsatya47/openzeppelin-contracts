@@ -31,7 +31,7 @@ const sum = (col: SQL | any) => sql<number>`coalesce(sum(${col}), 0)`;
 
 adminRouter.get('/overview', (_req, res) => {
   const gmv = db
-    .select({ gmv: sum(orders.totalCents), fees: sum(orders.commissionCents) })
+    .select({ gmv: sum(orders.totalCents), fees: sum(sql`${orders.commissionCents} + ${orders.transferFeeCents}`) })
     .from(orders)
     .where(inArray(orders.status, ['in_escrow', 'dispatched', 'delivered', 'released', 'disputed']))
     .get();

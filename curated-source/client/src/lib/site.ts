@@ -17,7 +17,7 @@ export const SITE = {
     registeredOffice: '2 Frederick Street, Kings Cross, London WC1X 0ND, United Kingdom',
   },
   /** Shown on the policy pages; keep in step with POLICIES_VERSION in server/lib/legal.ts. */
-  policiesUpdated: '11 October 2026',
+  policiesUpdated: '13 December 2026',
 };
 
 export const tradingNameNotice = `${SITE.name} is a trading name of ${SITE.company.legalName}, a company registered in ${SITE.company.registeredIn} (company number ${SITE.company.number}). Registered office: ${SITE.company.registeredOffice}.`;

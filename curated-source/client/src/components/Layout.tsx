@@ -6,6 +6,7 @@ import { useCategories } from '../lib/catalog';
 import { useClickOutside } from '../lib/hooks';
 import { SearchBox } from './SearchBox';
 import { ErrorBoundary } from './ErrorBoundary';
+import { TourPopup } from './TourPopup';
 import { SITE, tradingNameNotice } from '../lib/site';
 
 export function Logo({ className = '' }: { className?: string }) {
@@ -53,7 +54,7 @@ function AccountMenu() {
   const navigate = useNavigate();
   if (!user)
     return (
-      <Link to="/login" className="text-[11px] uppercase tracking-[0.2em] text-mute hover:text-gold">
+      <Link to="/login" className="whitespace-nowrap text-[11px] uppercase tracking-[0.2em] text-mute hover:text-gold">
         Sign in
       </Link>
     );
@@ -72,6 +73,9 @@ function AccountMenu() {
             <div className="text-[10px] uppercase tracking-[0.2em] text-gold">{user.role.replace('superadmin', 'super-admin').replace('subadmin', 'sub-admin')}</div>
           </div>
           <MenuLink to="/account/orders">My acquisitions</MenuLink>
+          <MenuLink to="/tours/bookings">My tour bookings</MenuLink>
+          <MenuLink to="/account/courses">My courses</MenuLink>
+          <MenuLink to="/organiser">Organise tours</MenuLink>
           <MenuLink to="/account/settings">Account settings</MenuLink>
           {isSeller ? <MenuLink to="/vendor">Vendor portal</MenuLink> : user.role === 'buyer' && <MenuLink to="/sell">Open a gallery</MenuLink>}
           {isAdmin && <MenuLink to="/admin">Admin control panel</MenuLink>}
@@ -116,20 +120,20 @@ function Header() {
   }, []);
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `text-[11px] uppercase tracking-[0.22em] transition-colors ${isActive ? 'text-gold' : 'text-mute hover:text-bone'}`;
+    `whitespace-nowrap text-[11px] uppercase tracking-[0.18em] xl:tracking-[0.22em] transition-colors ${isActive ? 'text-gold' : 'text-mute hover:text-bone'}`;
 
   return (
     <header
       className={`sticky top-0 z-40 transition-colors duration-500 ${scrolled || mega ? 'border-b border-line bg-ink/92 backdrop-blur-md' : 'border-b border-transparent bg-transparent'}`}
       onMouseLeave={() => setMega(false)}
     >
-      <div className="mx-auto flex h-20 max-w-[1400px] items-center gap-8 px-4 sm:px-8">
+      <div className="mx-auto flex h-20 max-w-[1400px] items-center gap-6 px-4 sm:px-8 xl:gap-8">
         <button className="text-mute lg:hidden" onClick={() => setMobile(true)} aria-label="Open menu">
           <Menu size={20} strokeWidth={1.4} />
         </button>
         <Logo />
-        <nav className="hidden items-center gap-8 lg:flex">
-          <button onMouseEnter={() => setMega(true)} onClick={() => setMega((m) => !m)} className="flex items-center gap-1 text-[11px] uppercase tracking-[0.22em] text-mute hover:text-bone" aria-expanded={mega}>
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-8">
+          <button onMouseEnter={() => setMega(true)} onClick={() => setMega((m) => !m)} className="flex items-center gap-1 whitespace-nowrap text-[11px] uppercase tracking-[0.18em] text-mute hover:text-bone xl:tracking-[0.22em]" aria-expanded={mega}>
             Collections <ChevronDown size={12} />
           </button>
           <NavLink to="/gallery" end className={navCls} onMouseEnter={() => setMega(false)}>
@@ -138,16 +142,25 @@ function Header() {
           <NavLink to="/galleries" className={navCls} onMouseEnter={() => setMega(false)}>
             Galleries
           </NavLink>
+          <NavLink to="/tours" className={navCls} onMouseEnter={() => setMega(false)}>
+            Painting Tours
+          </NavLink>
+          <NavLink to="/events" className={navCls} onMouseEnter={() => setMega(false)}>
+            Events
+          </NavLink>
+          <NavLink to="/learn" className={navCls} onMouseEnter={() => setMega(false)}>
+            Learn
+          </NavLink>
           {(!user || user.role === 'buyer') && (
             <NavLink to="/sell" className={navCls} onMouseEnter={() => setMega(false)}>
               Sell
             </NavLink>
           )}
         </nav>
-        <div className="ml-auto hidden w-72 md:block">
+        <div className="ml-auto hidden w-56 md:block lg:hidden xl:block xl:w-72">
           <SearchBox />
         </div>
-        <Link to="/gallery" className="ml-auto text-mute md:hidden" aria-label="Search">
+        <Link to="/gallery" className="ml-auto text-mute md:hidden lg:block xl:hidden" aria-label="Search">
           <Search size={18} strokeWidth={1.4} />
         </Link>
         <AccountMenu />
@@ -168,6 +181,9 @@ function Header() {
             </div>
             <Link to="/gallery" className="block py-3 font-serif text-3xl">All Works</Link>
             <Link to="/galleries" className="block py-3 font-serif text-3xl">Galleries</Link>
+            <Link to="/tours" className="block py-3 font-serif text-3xl">Painting Tours</Link>
+            <Link to="/events" className="block py-3 font-serif text-3xl">Events</Link>
+            <Link to="/learn" className="block py-3 font-serif text-3xl">Learner’s Hub</Link>
             <Link to="/sell" className="block py-3 font-serif text-3xl">Sell with us</Link>
             {user ? (
               <Link to="/account/orders" className="block py-3 font-serif text-3xl">My acquisitions</Link>
@@ -195,6 +211,7 @@ function Header() {
 export const LEGAL_LINKS = [
   ['/legal/terms', 'Terms of Service'],
   ['/legal/seller-agreement', 'Seller Agreement'],
+  ['/legal/organiser-agreement', 'Tour Organiser Agreement'],
   ['/legal/shipping', 'Shipping Policy'],
   ['/legal/refunds', 'Refunds & Returns'],
   ['/legal/privacy', 'Privacy Policy'],
@@ -216,11 +233,15 @@ function Footer() {
             <li><Link to="/gallery" className="hover:text-gold">All works</Link></li>
             <li><Link to="/galleries" className="hover:text-gold">Galleries</Link></li>
             <li><Link to="/account/orders" className="hover:text-gold">My acquisitions</Link></li>
+            <li><Link to="/tours" className="hover:text-gold">Painting tours</Link></li>
+            <li><Link to="/events" className="hover:text-gold">Art events</Link></li>
+            <li><Link to="/learn" className="hover:text-gold">Learner’s Hub</Link></li>
           </ul>
           <div className="eyebrow mb-4 mt-8">Galleries</div>
           <ul className="space-y-2 text-sm text-mute">
             <li><Link to="/sell" className="hover:text-gold">Open a gallery</Link></li>
             <li><Link to="/vendor" className="hover:text-gold">Vendor portal</Link></li>
+            <li><Link to="/organiser" className="hover:text-gold">List a painting tour</Link></li>
           </ul>
         </div>
         <div>
@@ -272,6 +293,7 @@ export function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <TourPopup />
     </div>
   );
 }

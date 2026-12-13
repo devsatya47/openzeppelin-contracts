@@ -171,6 +171,8 @@ export const orders = sqliteTable(
     shippingCents: integer('shipping_cents').notNull(),
     totalCents: integer('total_cents').notNull(),
     commissionCents: integer('commission_cents').notNull(),
+    // Payment & transfer charge (a share of everything the buyer paid), deducted from the gallery's payout.
+    transferFeeCents: integer('transfer_fee_cents').notNull().default(0),
     currency: text('currency').notNull().default('USD'),
     shippingRegion: text('shipping_region', { enum: ['domestic', 'international'] }).notNull(),
     shippingAddress: text('shipping_address', { mode: 'json' }).$type<ShippingAddress>().notNull(),
@@ -322,4 +324,189 @@ export const passwordResets = sqliteTable(
     ...timestamps,
   },
   (t) => [index('password_resets_user_idx').on(t.userId)],
+);
+
+/* ---------- Painting tours ---------- */
+
+/** A person or business that runs painting tours. Created when they accept the Tour Organiser Agreement. */
+export const organisers = sqliteTable('organisers', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().unique().references(() => users.id),
+  name: text('name').notNull(),
+  bio: text('bio').notNull().default(''),
+  phone: text('phone').notNull().default(''),
+  country: text('country').notNull().default('IN'),
+  website: text('website'),
+  // Version of the Tour Organiser Agreement accepted, and when.
+  acceptedPolicies: text('accepted_policies').notNull(),
+  ...timestamps,
+});
+
+export const TOUR_STATUS = ['draft', 'pending', 'approved', 'rejected', 'cancelled'] as const;
+export type TourMedia = { kind: 'image' | 'video'; url: string; thumbUrl: string; width: number | null; height: number | null };
+
+export const tours = sqliteTable(
+  'tours',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    organiserId: integer('organiser_id').notNull().references(() => organisers.id),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    city: text('city').notNull(),
+    country: text('country').notNull(),
+    startDate: text('start_date').notNull(), // YYYY-MM-DD
+    endDate: text('end_date').notNull(),
+    // The organiser's own price per participant, paid to them at the destination.
+    priceCents: integer('price_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    seats: integer('seats').notNull(),
+    summary: text('summary').notNull().default(''),
+    itinerary: text('itinerary').notNull().default(''),
+    included: text('included').notNull().default(''),
+    excluded: text('excluded').notNull().default(''),
+    terms: text('terms').notNull().default(''),
+    media: text('media', { mode: 'json' }).$type<TourMedia[]>().notNull().default(sql`'[]'`),
+    status: text('status', { enum: TOUR_STATUS }).notNull().default('draft'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('tours_status_idx').on(t.status, t.startDate), index('tours_organiser_idx').on(t.organiserId)],
+);
+
+export const TOUR_BOOKING_STATUS = ['pending_payment', 'requested', 'confirmed', 'declined', 'cancelled', 'expired'] as const;
+export type TourBookingStatus = (typeof TOUR_BOOKING_STATUS)[number];
+
+export const tourBookings = sqliteTable(
+  'tour_bookings',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    reference: text('reference').notNull().unique(),
+    tourId: integer('tour_id').notNull().references(() => tours.id),
+    participantId: integer('participant_id').notNull().references(() => users.id),
+    seats: integer('seats').notNull(),
+    // Organiser's price for all seats (paid at the destination) and Curated Art's booking fee (paid now).
+    tourPriceCents: integer('tour_price_cents').notNull(),
+    feeCents: integer('fee_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    phone: text('phone').notNull().default(''),
+    message: text('message').notNull().default(''),
+    status: text('status', { enum: TOUR_BOOKING_STATUS }).notNull().default('pending_payment'),
+    stripeSessionId: text('stripe_session_id'),
+    paymentExpiresAt: text('payment_expires_at'),
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    stripeRefundId: text('stripe_refund_id'),
+    paidAt: text('paid_at'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('tour_bookings_tour_idx').on(t.tourId), index('tour_bookings_participant_idx').on(t.participantId)],
+);
+
+/* ---------- Art events (fairs, expos, biennales) ---------- */
+
+export const EVENT_TYPES = ['fair', 'expo', 'biennale', 'exhibition', 'festival', 'auction', 'other'] as const;
+export const EVENT_STATUS = ['pending', 'approved', 'rejected'] as const;
+
+/** Listings of art events worldwide. Submitted by anyone signed in; public after an admin approves them. */
+export const events = sqliteTable(
+  'events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    submittedById: integer('submitted_by_id').references(() => users.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    type: text('type', { enum: EVENT_TYPES }).notNull().default('fair'),
+    host: text('host').notNull().default(''),
+    venue: text('venue').notNull().default(''),
+    city: text('city').notNull(),
+    country: text('country').notNull(),
+    startDate: text('start_date').notNull(), // YYYY-MM-DD
+    endDate: text('end_date').notNull(),
+    website: text('website').notNull(),
+    ticketInfo: text('ticket_info').notNull().default(''),
+    description: text('description').notNull().default(''),
+    imageUrl: text('image_url'),
+    imageThumbUrl: text('image_thumb_url'),
+    status: text('status', { enum: EVENT_STATUS }).notNull().default('pending'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('events_status_idx').on(t.status, t.endDate), index('events_submitter_idx').on(t.submittedById)],
+);
+
+/* ---------- Learner's Hub (courses) ---------- */
+
+export const COURSE_LEVELS = ['beginner', 'intermediate', 'advanced', 'all'] as const;
+export const COURSE_STATUS = ['draft', 'pending', 'approved', 'rejected', 'unpublished'] as const;
+
+/** A video course taught by a seller (gallery or artist). */
+export const courses = sqliteTable(
+  'courses',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    galleryId: integer('gallery_id').notNull().references(() => galleries.id),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    subtitle: text('subtitle').notNull().default(''),
+    description: text('description').notNull().default(''),
+    level: text('level', { enum: COURSE_LEVELS }).notNull().default('all'),
+    priceCents: integer('price_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    coverUrl: text('cover_url'),
+    coverThumbUrl: text('cover_thumb_url'),
+    status: text('status', { enum: COURSE_STATUS }).notNull().default('draft'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('courses_status_idx').on(t.status), index('courses_gallery_idx').on(t.galleryId)],
+);
+
+export const VIDEO_STATUS = ['none', 'uploading', 'processing', 'ready', 'failed'] as const;
+
+export const lessons = sqliteTable(
+  'lessons',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    // Bunny Stream video id (GUID) and its processing state.
+    videoId: text('video_id'),
+    videoStatus: text('video_status', { enum: VIDEO_STATUS }).notNull().default('none'),
+    durationSeconds: integer('duration_seconds').notNull().default(0),
+    // A free preview lesson can be watched by anyone.
+    preview: integer('preview', { mode: 'boolean' }).notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index('lessons_course_idx').on(t.courseId, t.position)],
+);
+
+export const ENROLMENT_STATUS = ['pending_payment', 'active', 'refunded', 'expired'] as const;
+
+/** A student's purchase of a course. The teacher's share is transferred after the holding period. */
+export const enrolments = sqliteTable(
+  'enrolments',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    reference: text('reference').notNull().unique(),
+    courseId: integer('course_id').notNull().references(() => courses.id),
+    studentId: integer('student_id').notNull().references(() => users.id),
+    priceCents: integer('price_cents').notNull(),
+    teacherShareCents: integer('teacher_share_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    status: text('status', { enum: ENROLMENT_STATUS }).notNull().default('pending_payment'),
+    stripeSessionId: text('stripe_session_id'),
+    paymentExpiresAt: text('payment_expires_at'),
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    stripeChargeId: text('stripe_charge_id'),
+    stripeTransferId: text('stripe_transfer_id'),
+    stripeRefundId: text('stripe_refund_id'),
+    paidAt: text('paid_at'),
+    ...timestamps,
+  },
+  (t) => [index('enrolments_course_idx').on(t.courseId), index('enrolments_student_idx').on(t.studentId), uniqueIndex('enrolments_reference_idx').on(t.reference)],
 );

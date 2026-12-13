@@ -99,6 +99,7 @@ export type Order = {
   shippingCents: number;
   totalCents: number;
   commissionCents: number;
+  transferFeeCents: number;
   currency: string;
   shippingRegion: 'domestic' | 'international';
   shippingAddress: ShippingAddress;
@@ -126,3 +127,86 @@ export type OrderDetail = Order & {
 export type Balance = { releasedCents: number; inEscrowCents: number; withdrawnCents: number; availableCents: number };
 
 export type Question = { id: number; body: string; answer: string | null; answeredAt?: string | null; createdAt: string; asker: string };
+
+export type Tour = {
+  id: number;
+  title: string;
+  slug: string;
+  city: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  priceCents: number;
+  currency: string;
+  seats: number;
+  seatsLeft: number;
+  summary: string;
+  itinerary: string;
+  included: string;
+  excluded: string;
+  terms: string;
+  media: Media[];
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'cancelled';
+  reviewNote?: string | null;
+  /** Per person: organiser's price (paid at the destination), Curated Art's fee (paid now), and the total. */
+  organiserPriceCents: number;
+  feeCents: number;
+  totalCents: number;
+  organiser: { name: string; bio?: string; country?: string; phone?: string; email?: string } | null;
+};
+
+export type TourBooking = {
+  id: number;
+  reference: string;
+  tourId: number;
+  seats: number;
+  tourPriceCents: number;
+  feeCents: number;
+  currency: string;
+  phone: string;
+  message: string;
+  status: 'pending_payment' | 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+  createdAt: string;
+};
+
+export type ArtEvent = {
+  id: number;
+  title: string;
+  slug: string;
+  type: 'fair' | 'expo' | 'biennale' | 'exhibition' | 'festival' | 'auction' | 'other';
+  host: string;
+  venue: string;
+  city: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  website: string;
+  ticketInfo: string;
+  description: string;
+  imageUrl: string | null;
+  imageThumbUrl: string | null;
+  status?: 'pending' | 'approved' | 'rejected';
+  reviewNote?: string | null;
+};
+
+export type CourseLevel = 'beginner' | 'intermediate' | 'advanced' | 'all';
+export type Course = {
+  id: number;
+  title: string;
+  slug: string;
+  subtitle: string;
+  description: string;
+  level: CourseLevel;
+  priceCents: number;
+  currency: string;
+  coverUrl: string | null;
+  coverThumbUrl: string | null;
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'unpublished';
+  reviewNote?: string | null;
+  teacher: { name: string; slug: string; bio?: string; location?: string };
+  lessonCount?: number;
+  totalSeconds?: number;
+  students?: number;
+};
+export type LessonOutline = { id: number; title: string; description: string; position: number; durationSeconds: number; preview: boolean; hasVideo: boolean };
+export type TeacherLesson = { id: number; title: string; description: string; position: number; durationSeconds: number; preview: boolean; videoId: string | null; videoStatus: 'none' | 'uploading' | 'processing' | 'ready' | 'failed' };

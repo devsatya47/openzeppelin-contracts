@@ -7,7 +7,7 @@ import { ErrorNote } from './ui';
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/tiff,video/mp4,video/webm,video/quicktime';
 
 /** Drag-and-drop uploader. Files are uploaded immediately; the server returns masters plus generated thumbnails. */
-export function MediaUploader({ value, onChange }: { value: Media[]; onChange: (m: Media[]) => void }) {
+export function MediaUploader({ value, onChange, endpoint = '/vendor/uploads' }: { value: Media[]; onChange: (m: Media[]) => void; endpoint?: string }) {
   const [drag, setDrag] = useState(false);
   const [uploading, setUploading] = useState<string[]>([]);
   const [error, setError] = useState<unknown>(null);
@@ -26,7 +26,7 @@ export function MediaUploader({ value, onChange }: { value: Media[]; onChange: (
     try {
       const fd = new FormData();
       list.forEach((f) => fd.append('files', f));
-      const r = await api<{ media: Media[] }>('/vendor/uploads', { body: fd });
+      const r = await api<{ media: Media[] }>(endpoint, { body: fd });
       onChange([...latest.current, ...r.media]);
     } catch (err) {
       setError(err);

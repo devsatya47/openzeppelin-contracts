@@ -332,7 +332,7 @@ vendorRouter.get('/analytics', (req, res) => {
     .select({
       orders: count(),
       gross: sql<number>`coalesce(sum(${orders.priceCents}), 0)`,
-      net: sql<number>`coalesce(sum(${orders.totalCents} - ${orders.commissionCents}), 0)`,
+      net: sql<number>`coalesce(sum(${orders.totalCents} - ${orders.commissionCents} - ${orders.transferFeeCents}), 0)`,
     })
     .from(orders)
     .where(and(eq(orders.galleryId, g.id), inArray(orders.status, [...sold])))

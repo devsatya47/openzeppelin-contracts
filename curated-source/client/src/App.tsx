@@ -14,6 +14,18 @@ const Galleries = lazyPage(() => import('./pages/Galleries'));
 const Login = lazyPage(() => import('./pages/Login'));
 const AuthComplete = lazyPage(() => import('./pages/AuthComplete'));
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const Tours = lazyPage(() => import('./pages/tours/Tours'));
+const Events = lazyPage(() => import('./pages/events/Events'));
+const LearnersHub = lazyPage(() => import('./pages/learn/LearnersHub'));
+const CoursePage = lazyPage(() => import('./pages/learn/CoursePage'));
+const MyLearning = lazyPage(() => import('./pages/learn/MyLearning'));
+const CourseEditor = lazyPage(() => import('./pages/vendor/CourseEditor'));
+const EventPage = lazyPage(() => import('./pages/events/EventPage'));
+const SubmitEvent = lazyPage(() => import('./pages/events/SubmitEvent'));
+const TourPage = lazyPage(() => import('./pages/tours/TourPage'));
+const MyTourBookings = lazyPage(() => import('./pages/tours/MyTourBookings'));
+const Organiser = lazyPage(() => import('./pages/tours/Organiser'));
+const TourEditor = lazyPage(() => import('./pages/tours/TourEditor'));
 const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
 const Register = lazyPage(() => import('./pages/Register'));
 const Checkout = lazyPage(() => import('./pages/Checkout'));
@@ -53,6 +65,20 @@ export function App() {
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="sell" element={<Sell />} />
+          <Route path="tours" element={<Tours />} />
+          <Route path="events" element={<Events />} />
+          <Route path="learn" element={<LearnersHub />} />
+          <Route path="learn/:slug" element={<CoursePage />} />
+          <Route path="account/courses" element={<Guard><MyLearning /></Guard>} />
+          <Route path="vendor/courses/new" element={<Guard permission="listing:manage"><CourseEditor /></Guard>} />
+          <Route path="vendor/courses/:id" element={<Guard permission="listing:manage"><CourseEditor /></Guard>} />
+          <Route path="events/submit" element={<Guard><SubmitEvent /></Guard>} />
+          <Route path="events/:slug" element={<EventPage />} />
+          <Route path="tours/bookings" element={<Guard><MyTourBookings /></Guard>} />
+          <Route path="tours/:slug" element={<TourPage />} />
+          <Route path="organiser" element={<Guard><Organiser /></Guard>} />
+          <Route path="organiser/tours/new" element={<Guard><TourEditor /></Guard>} />
+          <Route path="organiser/tours/:id" element={<Guard><TourEditor /></Guard>} />
           <Route path="checkout/:listingId" element={<Guard permission="order:create"><Checkout /></Guard>} />
           <Route path="account/orders" element={<Guard><Orders /></Guard>} />
           <Route path="account/settings" element={<Guard><Settings /></Guard>} />

@@ -11,9 +11,9 @@ import { api, mediaUrl } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { COUNTRIES, date, money } from '../../lib/format';
 import { useApi, useDocumentTitle, usePlatformConfig } from '../../lib/hooks';
-import type { Balance, Listing, Media, Order } from '../../lib/types';
+import type { Balance, Course, Listing, Media, Order } from '../../lib/types';
 
-type Tab = 'overview' | 'inventory' | 'orders' | 'questions' | 'enquiries' | 'payouts' | 'gallery';
+type Tab = 'overview' | 'inventory' | 'orders' | 'questions' | 'enquiries' | 'courses' | 'payouts' | 'gallery';
 
 type Analytics = {
   totals: { orders: number; grossCents: number; netCents: number; views: number };
@@ -378,6 +378,75 @@ function StripePayouts({ approved, onChange }: { approved: boolean; onChange: ()
   );
 }
 
+type TeachData = {
+  videoEnabled: boolean;
+  teacherShare: number;
+  payoutDays: number;
+  courses: (Course & { students: number; lessons: { id: number }[] })[];
+  earnings: { sold: number; grossCents: number; shareCents: number; paidCents: number; pendingCents: number };
+  sales: { id: number; reference: string; course: string; student: string; priceCents: number; shareCents: number; status: string; paid: boolean; createdAt: string }[];
+};
+
+function CoursesTab() {
+  const { data } = useApi<TeachData>('/learn/teach');
+  if (!data) return <Spinner />;
+  const e = data.earnings;
+  return (
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-2xl text-sm text-mute">
+          Teach what you know in the Learner’s Hub. You earn {Math.round(data.teacherShare * 100)}% of every sale, paid to your Stripe account {data.payoutDays} days after the
+          sale. Each course is reviewed before it goes live.
+        </p>
+        <Link to="/vendor/courses/new" className="btn-gold btn-sm"><Plus size={12} /> New course</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Stat label="Students" value={e.sold} />
+        <Stat label="Your earnings" value={<span className="text-gold">{money(e.shareCents, 'USD', { decimals: true })}</span>} />
+        <Stat label="Paid to you" value={money(e.paidCents, 'USD', { decimals: true })} />
+        <Stat label={`Due within ${data.payoutDays} days`} value={money(e.pendingCents, 'USD', { decimals: true })} />
+      </div>
+      {!data.courses.length ? (
+        <Empty title="No courses yet">Create your first course: add lessons, upload your videos, and send it for review.</Empty>
+      ) : (
+        <div className="space-y-3">
+          {data.courses.map((c) => (
+            <div key={c.id} className="card flex flex-wrap items-center gap-4 p-4">
+              <div className="h-14 w-24 shrink-0 bg-ink-3">{c.coverThumbUrl && <img src={mediaUrl(c.coverThumbUrl)} alt="" className="h-full w-full object-cover" />}</div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-3"><StatusPill status={c.status} /><span className="truncate font-serif text-xl">{c.title}</span></div>
+                <div className="mt-1 text-xs text-faint">{c.lessons.length} lessons · {c.priceCents ? money(c.priceCents) : 'Free'} · {c.students} students{c.reviewNote ? ` · Note: ${c.reviewNote}` : ''}</div>
+              </div>
+              <div className="space-x-4 text-[10px] uppercase tracking-[0.18em]">
+                <Link to={`/vendor/courses/${c.id}`} className="text-mute hover:text-gold">Edit</Link>
+                <Link to={`/learn/${c.slug}`} className="text-mute hover:text-gold">{c.status === 'approved' ? 'View' : 'Preview'}</Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {data.sales.length > 0 && (
+        <div>
+          <h3 className="mb-4 text-2xl">Sales</h3>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-line border-y border-line">
+              {data.sales.map((s) => (
+                <tr key={s.id}>
+                  <td className="py-3 text-mute">{date(s.createdAt)}</td>
+                  <td className="py-3">{s.course}<span className="text-faint"> · {s.student}</span></td>
+                  <td className="py-3 text-right tabular-nums text-faint">{money(s.priceCents, 'USD', { decimals: true })}</td>
+                  <td className="py-3 text-right tabular-nums text-gold">{money(s.shareCents, 'USD', { decimals: true })}</td>
+                  <td className="py-3 pl-4 text-right"><StatusPill status={s.status === 'refunded' ? 'refunded' : s.paid ? 'paid' : 'pending'} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Payouts({ approved }: { approved: boolean }) {
   const { data, reload } = useApi<{ payouts: { id: number; amountCents: number; method: string; destination: string; status: string; createdAt: string; note: string | null }[]; balance: Balance }>('/vendor/payouts');
   const [form, setForm] = useState({ amount: '', method: 'bank_transfer', destination: '' });
@@ -575,6 +644,7 @@ export default function VendorDashboard() {
           { id: 'orders', label: 'Orders', badge: orders.data?.orders.filter((o) => o.status === 'in_escrow').length },
           { id: 'questions', label: 'Q&A', badge: questions.data?.unanswered },
           { id: 'enquiries', label: 'Price enquiries', badge: enquiries.data?.unread },
+          { id: 'courses', label: 'Courses' },
           { id: 'payouts', label: 'Payouts' },
           { id: 'gallery', label: 'Gallery profile' },
         ]}
@@ -584,6 +654,7 @@ export default function VendorDashboard() {
       {tab === 'orders' && <Orders />}
       {tab === 'questions' && <Questions />}
       {tab === 'enquiries' && <Enquiries onChange={enquiries.reload} />}
+      {tab === 'courses' && <CoursesTab />}
       {tab === 'payouts' && <Payouts approved={gallery?.status === 'approved'} />}
       {tab === 'gallery' && <GallerySettings />}
     </Page>

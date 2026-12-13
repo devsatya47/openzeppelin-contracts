@@ -4,6 +4,7 @@ import { runMigrations } from './db/migrate';
 import { createApp } from './app';
 import { expireStaleOrders } from './routes/orders';
 import { isDatabaseEmpty, seedDemo } from './db/demo';
+import { settleCourseEarnings } from './lib/courses';
 
 runMigrations(db);
 
@@ -26,3 +27,11 @@ setInterval(() => {
     console.error('Failed to expire stale orders', err);
   }
 }, 60_000).unref();
+
+// Pay teachers their share of course sales once the holding period has passed.
+const settle = () =>
+  settleCourseEarnings()
+    .then((n) => n && console.log(`Paid ${n} course sale(s) to teachers`))
+    .catch((err) => console.error('Course settlement failed', err));
+setTimeout(settle, 30_000).unref();
+setInterval(settle, 60 * 60_000).unref();

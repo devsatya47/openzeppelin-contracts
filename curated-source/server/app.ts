@@ -16,6 +16,9 @@ import { catalogRouter } from './routes/catalog';
 import { ordersRouter } from './routes/orders';
 import { vendorRouter } from './routes/vendor';
 import { adminRouter } from './routes/admin';
+import { toursRouter } from './routes/tours';
+import { eventsRouter } from './routes/events';
+import { coursesRouter } from './routes/courses';
 import { handleStripeEvent, paymentsEnabled, stripe } from './lib/payments';
 
 export function createApp() {
@@ -96,11 +99,14 @@ export function createApp() {
   api.get('/config', (_req, res) =>
     void res.json({
       commissionRate: config.commissionRate,
+      transferFeeRate: config.transferFeeRate,
+      tourBookingFeeRate: config.tourBookingFeeRate,
       policiesVersion: POLICIES_VERSION,
       maxPriceCents: config.maxPriceCents,
       showDemoLogins: config.showDemoLogins,
       oauthProviders: enabledProviders(),
       payments: paymentsEnabled() ? 'stripe' : 'demo',
+      courseTeacherShare: config.courseTeacherShare,
     }),
   );
   api.use('/auth/oauth', oauthRouter);
@@ -108,6 +114,9 @@ export function createApp() {
   api.use('/orders', ordersRouter);
   api.use('/vendor', vendorRouter);
   api.use('/admin', adminRouter);
+  api.use('/tours', toursRouter);
+  api.use('/events', eventsRouter);
+  api.use('/learn', coursesRouter);
   api.use('/', catalogRouter);
   api.use(notFoundHandler);
 

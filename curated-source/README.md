@@ -7,6 +7,13 @@ A full-stack, multi-vendor luxury marketplace for original art, collectible desi
 - **Database:** SQLite through Drizzle ORM (versioned SQL migrations in `server/db/migrations`)
 - **Media:** uploads are processed with `sharp`. Each upload gets a web-optimised master image (≤2400px) and an automatically generated thumbnail (≤720px).
 
+## Saved versions
+
+| Name | Where | What it contains |
+|---|---|---|
+| **Marketplace Base 1** | branch `marketplace-base-1` on GitHub (devsatya47/openzeppelin-contracts), made 13 Dec 2026 | The complete marketplace up to "Showcase mode": catalogue, galleries, escrow, Stripe Connect payments and payouts, admin and Go-live tools, forgot password. Kept unchanged as the starting point for new projects. |
+| **Marketplace Base 2 (with tours and events)** | branch `marketplace-base-2-with-tours-and-events`, made 13 Dec 2026 | Base 1 plus the 15% + 4.5% fees, the Tour Organiser Agreement, Painting Tours (15% booking fee, pop-up, marketing page) and the worldwide Events calendar. No video courses. |
+
 ## Quick start
 
 ```bash
@@ -78,6 +85,15 @@ Set `AUTO_SEED_DEMO=true` to have the server load the demo data itself on first 
 - **Price on request:** a work can hide its price. Collectors send an enquiry instead of buying online, and the gallery answers from the **Price enquiries** tab
 - **Public gallery page** (`/galleries/:slug`) lists every work on view in the gallery's chosen order. Its banner is either an uploaded cover image or one of the gallery's own works, picked under **Gallery profile**
 
+**Painting tours & events**
+- `/tours`: painting tours listed by organisers who accept the Tour Organiser Agreement and are approved per tour (Admin → Tours). The price shown is the organiser's price plus the booking fee; participants book by paying only the fee online and pay the rest at the destination. A floating invitation to the tours appears 30 seconds into a visit.
+- `/events`: art fairs, expos, biennales and festivals worldwide. Anyone signed in can submit one; it appears after approval (Admin → Events). Past events drop off automatically.
+
+**Learner's Hub (courses)**
+- `/learn`: video courses taught by sellers, created in **Vendor portal → Courses** and approved per course (Admin → Courses). Free preview lessons; enrolled students keep access even if the course is taken off sale.
+- Videos upload straight from the teacher's browser to **Bunny Stream** (resumable TUS upload) and play through Bunny's player with signed, expiring links. Settings: `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY` (Token Authentication on in the library's Security tab). Without them, lessons can be built but videos cannot be uploaded.
+- Students pay Curated Art via Stripe; the teacher's share (`COURSE_TEACHER_SHARE`, 0.5) is transferred to their Stripe account `COURSE_PAYOUT_DAYS` (14) days after each sale. The Super-Admin can refund a sale until then.
+
 **Escrow, orders & dashboards**
 - Escrow state machine (`server/lib/escrow.ts`): `pending → in_escrow → dispatched → delivered → released`, with off-ramps:
   - `cancelled`: unpaid reservations expire automatically after 30 minutes
@@ -99,6 +115,7 @@ Set `AUTO_SEED_DEMO=true` to have the server load the demo data itself on first 
 - **Brand and company details** live in `client/src/lib/site.ts`. Curated Art is a trading name of FITMORF LTD. UK law requires the company number and registered office to be shown, so fill those placeholders before going live.
 - **Policy pages** are in `client/src/pages/legal/docs.tsx`, served at `/legal/terms`, `/legal/seller-agreement`, `/legal/shipping`, `/legal/refunds` and `/legal/privacy`, plus a `/contact` page.
 - **Recorded acceptance:** checkout and gallery sign-up require ticking a box. The API rejects orders and applications without it, and records the accepted `POLICIES_VERSION` (`server/lib/legal.ts`) in the audit log. When the policies change materially, bump that version and the "last updated" date in `site.ts`.
+- **Fees:** `PLATFORM_COMMISSION` (default 0.15) of the price of each work, plus `PLATFORM_TRANSFER_FEE` (default 0.045) of the total the buyer paid (price + shipping), both deducted from the gallery's payout and shown on every order. Painting tours: the total shown is the organiser's price plus a `TOUR_BOOKING_FEE` (default 0.15 of the organiser's price); participants book by paying only that fee online and pay the organiser's price at the destination; organisers accept the **Tour Organiser Agreement** (`/legal/organiser-agreement`).
 - **Price cap (`MAX_PRICE_USD`, default 10000).** No work can be listed above this price. A buyer's purchases from one gallery are also capped at this amount within 90 days, because linked purchases count too. Works already above the cap show "Enquire about this work" instead of "Acquire Piece". US$10,000 keeps every sale below €10,000, the threshold at which UK Art Market Participant anti-money-laundering rules apply. Raise the cap only after registering with HMRC.
 - These are carefully drafted templates, not legal advice; have them reviewed by a UK solicitor before taking real payments.
 

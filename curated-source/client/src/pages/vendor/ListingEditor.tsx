@@ -27,7 +27,7 @@ export default function ListingEditor() {
   const cats = useApi<{ categories: Cat[] }>('/vendor/categories');
   const existing = useApi<{ listing: any }>(editing ? `/vendor/listings/${id}` : null);
   const gallery = useApi<{ gallery: { country: string; status: string } }>('/vendor/gallery');
-  const { commissionRate: commission, maxPriceCents } = usePlatformConfig();
+  const { commissionRate: commission, transferFeeRate: transferFee, maxPriceCents } = usePlatformConfig();
 
   const [media, setMedia] = useState<Media[]>([]);
   const [f, setF] = useState({
@@ -194,7 +194,8 @@ export default function ListingEditor() {
             </Field>
             {Number(f.price) > 0 && !f.priceOnRequest && (
               <p className="text-xs text-faint">
-                You receive {money(toCents(f.price) * (1 - commission) + toCents(f.shipDomestic))} on a domestic sale, after the {Math.round(commission * 100)}% platform commission.
+                You receive {money(toCents(f.price) * (1 - commission) + toCents(f.shipDomestic) - (toCents(f.price) + toCents(f.shipDomestic)) * transferFee)} on a domestic sale,
+                after the {Math.round(commission * 100)}% commission on the price and the {+(transferFee * 100).toFixed(2)}% payment &amp; transfer charge on the total.
               </p>
             )}
           </section>

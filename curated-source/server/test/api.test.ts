@@ -144,20 +144,21 @@ test('full marketplace lifecycle: onboarding → listing → escrow → payout',
   assert.equal((await act('resolve_release', modToken, { note: 'Damage pre-existing per condition report' })).body.order.status, 'released');
 
   const detail = (await api('GET', `/orders/${order.id}`, undefined, buyerToken)).body.order;
-  assert.deepEqual(detail.ledger.map((t: any) => t.type), ['hold', 'release', 'commission']);
-  assert.equal(detail.ledger[1].amountCents + detail.ledger[2].amountCents, 120_000);
+  assert.deepEqual(detail.ledger.map((t: any) => t.type), ['hold', 'release', 'commission', 'commission']);
+  assert.deepEqual(detail.ledger.slice(1).map((t: any) => t.amountCents), [120_000 - 15_000 - 5_400, 15_000, 5_400], '15% of the price, 4.5% of the total');
+  assert.equal(detail.transferFeeCents, 5_400);
   assert.equal(detail.canReview, true);
   assert.equal((await api('POST', `/orders/${order.id}/review`, { rating: 5, body: 'Superb' }, buyerToken)).status, 201);
 
   // Payouts: balance-limited; only super-admin can process
   const bal = (await api('GET', '/vendor/payouts', undefined, sellerToken)).body.balance;
-  assert.equal(bal.availableCents, 120_000 - 15_000, '15% commission on the $1,000 price, none on shipping');
+  assert.equal(bal.availableCents, 120_000 - 15_000 - 5_400, '15% commission on the $1,000 price + 4.5% of the $1,200 total');
   assert.equal((await api('POST', '/vendor/payouts', { amountCents: bal.availableCents + 1, method: 'wire', destination: 'FR76 0000' }, sellerToken)).status, 400);
   const payout = (await api('POST', '/vendor/payouts', { amountCents: 50_000, method: 'wire', destination: 'FR76 0000' }, sellerToken)).body.payout;
   assert.equal((await api('PATCH', `/admin/payouts/${payout.id}`, { status: 'approved' }, modToken)).status, 403);
   const adminToken = await login('admin@t.io');
   assert.equal((await api('PATCH', `/admin/payouts/${payout.id}`, { status: 'approved' }, adminToken)).status, 200);
-  assert.equal((await api('PATCH', `/admin/payouts/${payout.id}`, { status: 'paid' }, adminToken)).body.balance.availableCents, 55_000);
+  assert.equal((await api('PATCH', `/admin/payouts/${payout.id}`, { status: 'paid' }, adminToken)).body.balance.availableCents, 49_600);
 
   // Audit trail captured the sensitive actions
   const logs = (await api('GET', '/admin/audit', undefined, modToken)).body.logs.map((l: any) => l.action);
@@ -403,7 +404,7 @@ test('Stripe payments: checkout, webhook, escrow, refund, cancel, gallery payout
     account.active = true;
     assert.equal((await api('GET', '/vendor/stripe', undefined, seller)).body.payoutsEnabled, true);
     assert.equal(calls.transfers.length, 1);
-    const share = 320_000 - 45_000;
+    const share = 320_000 - 45_000 - 14_400; // 15% of the $3,000 price, 4.5% of the $3,200 total
     assert.deepEqual(
       [calls.transfers[0].amount, calls.transfers[0].currency, calls.transfers[0].destination, calls.transfers[0].source_transaction],
       [Math.floor(share * 0.8), 'gbp', 'acct_gallery', `ch_pi_${sessionId}`],
