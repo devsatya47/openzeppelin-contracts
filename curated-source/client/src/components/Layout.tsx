@@ -6,6 +6,7 @@ import { useCategories } from '../lib/catalog';
 import { useClickOutside } from '../lib/hooks';
 import { SearchBox } from './SearchBox';
 import { ErrorBoundary } from './ErrorBoundary';
+import { TourPopup } from './TourPopup';
 import { SITE, tradingNameNotice } from '../lib/site';
 
 export function Logo({ className = '' }: { className?: string }) {
@@ -72,6 +73,8 @@ function AccountMenu() {
             <div className="text-[10px] uppercase tracking-[0.2em] text-gold">{user.role.replace('superadmin', 'super-admin').replace('subadmin', 'sub-admin')}</div>
           </div>
           <MenuLink to="/account/orders">My acquisitions</MenuLink>
+          <MenuLink to="/tours/bookings">My tour bookings</MenuLink>
+          <MenuLink to="/organiser">Organise tours</MenuLink>
           <MenuLink to="/account/settings">Account settings</MenuLink>
           {isSeller ? <MenuLink to="/vendor">Vendor portal</MenuLink> : user.role === 'buyer' && <MenuLink to="/sell">Open a gallery</MenuLink>}
           {isAdmin && <MenuLink to="/admin">Admin control panel</MenuLink>}
@@ -138,6 +141,9 @@ function Header() {
           <NavLink to="/galleries" className={navCls} onMouseEnter={() => setMega(false)}>
             Galleries
           </NavLink>
+          <NavLink to="/tours" className={navCls} onMouseEnter={() => setMega(false)}>
+            Painting Tours
+          </NavLink>
           {(!user || user.role === 'buyer') && (
             <NavLink to="/sell" className={navCls} onMouseEnter={() => setMega(false)}>
               Sell
@@ -168,6 +174,7 @@ function Header() {
             </div>
             <Link to="/gallery" className="block py-3 font-serif text-3xl">All Works</Link>
             <Link to="/galleries" className="block py-3 font-serif text-3xl">Galleries</Link>
+            <Link to="/tours" className="block py-3 font-serif text-3xl">Painting Tours</Link>
             <Link to="/sell" className="block py-3 font-serif text-3xl">Sell with us</Link>
             {user ? (
               <Link to="/account/orders" className="block py-3 font-serif text-3xl">My acquisitions</Link>
@@ -217,11 +224,13 @@ function Footer() {
             <li><Link to="/gallery" className="hover:text-gold">All works</Link></li>
             <li><Link to="/galleries" className="hover:text-gold">Galleries</Link></li>
             <li><Link to="/account/orders" className="hover:text-gold">My acquisitions</Link></li>
+            <li><Link to="/tours" className="hover:text-gold">Painting tours</Link></li>
           </ul>
           <div className="eyebrow mb-4 mt-8">Galleries</div>
           <ul className="space-y-2 text-sm text-mute">
             <li><Link to="/sell" className="hover:text-gold">Open a gallery</Link></li>
             <li><Link to="/vendor" className="hover:text-gold">Vendor portal</Link></li>
+            <li><Link to="/organiser" className="hover:text-gold">List a painting tour</Link></li>
           </ul>
         </div>
         <div>
@@ -273,6 +282,7 @@ export function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <TourPopup />
     </div>
   );
 }

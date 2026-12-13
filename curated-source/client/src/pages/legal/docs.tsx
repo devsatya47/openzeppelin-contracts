@@ -131,8 +131,34 @@ const terms: LegalDoc = {
       ),
     },
     {
+      id: 'tours',
+      title: '7. Painting tours',
+      body: (
+        <>
+          <p>
+            Painting tours on {SITE.name} are organised and run by independent organisers. Your contract for the tour, including travel, accommodation, meals and
+            workshops, is with the organiser named on the tour page, on the terms shown there. {SITE.name} is the booking platform: we do not provide the tour.
+          </p>
+          <p>
+            The price shown on each tour is the full price per person: the organiser’s price plus our booking fee. You book by paying only our booking fee online;
+            you pay the organiser’s price to the organiser at the destination, or as their terms state.
+          </p>
+          <p>
+            Your booking fee is refunded in full if the organiser declines your booking or cancels the tour, or if you cancel before the organiser confirms your
+            place. Once the organiser has confirmed your place, changes and cancellations are handled under the organiser’s terms, and our booking fee is not
+            refundable unless the tour does not go ahead. Because tours take place on specific dates, the 14-day cancellation right for online purchases does not
+            apply to them.
+          </p>
+          <p>
+            Please check the organiser’s terms, and arrange your own travel insurance, visas and flights unless the tour page says they are included. If something
+            goes wrong on a tour, contact the organiser first, and tell us at <Email />.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'content',
-      title: '7. Reviews, questions and other content',
+      title: '8. Reviews, questions and other content',
       body: (
         <>
           <p>
@@ -148,7 +174,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'ip',
-      title: '8. Intellectual property',
+      title: '9. Intellectual property',
       body: (
         <p>
           Buying a physical work gives you ownership of that object. It does not transfer the copyright in the work, which normally stays with the artist. Images and
@@ -158,7 +184,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'acceptable-use',
-      title: '9. Acceptable use',
+      title: '10. Acceptable use',
       body: (
         <ul>
           <li>Do not use the site for fraud, money laundering or any unlawful purpose.</li>
@@ -169,7 +195,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'liability',
-      title: '10. Our liability',
+      title: '11. Our liability',
       body: (
         <>
           <p>
@@ -186,12 +212,12 @@ const terms: LegalDoc = {
     },
     {
       id: 'changes',
-      title: '11. Changes to these terms',
+      title: '12. Changes to these terms',
       body: <p>We may update these terms from time to time. The version that applies to an order is the one you accepted at checkout.</p>,
     },
     {
       id: 'law',
-      title: '12. Governing law and disputes',
+      title: '13. Governing law and disputes',
       body: (
         <p>
           These terms are governed by the law of England and Wales. If you are a consumer, you may bring proceedings in England and Wales, or in your home part of
@@ -750,11 +776,14 @@ const organiserAgreement: LegalDoc = {
           <ul>
             <li>dates, places, the itinerary and the main activities and workshops;</li>
             <li>exactly what the price includes (for example accommodation, meals, local transport, materials) and what it does not (for example flights, visas, insurance);</li>
-            <li>the full tour price you will charge each participant, and when and how they pay you;</li>
+            <li>your own tour price per participant, which participants pay you at the destination;</li>
             <li>the maximum group size, the level of fitness or experience needed, and any age limits;</li>
             <li>your cancellation and refund terms, and how participants can contact you.</li>
           </ul>
-          <p>You must not charge participants more than the tour price shown on {SITE.name} for the same tour, and you must not add our booking fee to your own price.</p>
+          <p>
+            You must not charge participants more than your tour price shown on {SITE.name}, ask them to pay our booking fee again, or ask for any other payment
+            before the tour beyond what your listing states.
+          </p>
         </>
       ),
     },
@@ -764,13 +793,13 @@ const organiserAgreement: LegalDoc = {
       body: (
         <>
           <p>
-            When a participant books a place on your tour through {SITE.name}, they pay us a booking fee of <strong>{tourFeePct}%</strong> of the tour price shown on the
-            listing. The booking fee is the price of our own service (listing, marketing and handling the booking). It is not a payment towards your tour price, and
-            we keep it.
+            Each listing shows participants the full price per person: your tour price plus our booking fee of <strong>{tourFeePct}%</strong> of your tour price.
+            Participants book by paying only our booking fee online. The booking fee is the price of our own service (listing, marketing and handling the booking);
+            it is not a payment towards your tour price, and we keep it.
           </p>
           <p>
-            You collect the tour price directly from the participant. You will confirm or decline each booking promptly, normally within 3 working days, and give the
-            participant your payment details and terms.
+            Participants pay your tour price directly to you at the destination, or as your listing states. You will confirm or decline each booking promptly,
+            normally within 3 working days, and give the participant your contact details, payment arrangements and terms.
           </p>
           <p>If we change the booking fee, the change will not apply to bookings already made.</p>
         </>

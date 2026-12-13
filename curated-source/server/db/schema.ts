@@ -325,3 +325,80 @@ export const passwordResets = sqliteTable(
   },
   (t) => [index('password_resets_user_idx').on(t.userId)],
 );
+
+/* ---------- Painting tours ---------- */
+
+/** A person or business that runs painting tours. Created when they accept the Tour Organiser Agreement. */
+export const organisers = sqliteTable('organisers', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').notNull().unique().references(() => users.id),
+  name: text('name').notNull(),
+  bio: text('bio').notNull().default(''),
+  phone: text('phone').notNull().default(''),
+  country: text('country').notNull().default('IN'),
+  website: text('website'),
+  // Version of the Tour Organiser Agreement accepted, and when.
+  acceptedPolicies: text('accepted_policies').notNull(),
+  ...timestamps,
+});
+
+export const TOUR_STATUS = ['draft', 'pending', 'approved', 'rejected', 'cancelled'] as const;
+export type TourMedia = { kind: 'image' | 'video'; url: string; thumbUrl: string; width: number | null; height: number | null };
+
+export const tours = sqliteTable(
+  'tours',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    organiserId: integer('organiser_id').notNull().references(() => organisers.id),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    city: text('city').notNull(),
+    country: text('country').notNull(),
+    startDate: text('start_date').notNull(), // YYYY-MM-DD
+    endDate: text('end_date').notNull(),
+    // The organiser's own price per participant, paid to them at the destination.
+    priceCents: integer('price_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    seats: integer('seats').notNull(),
+    summary: text('summary').notNull().default(''),
+    itinerary: text('itinerary').notNull().default(''),
+    included: text('included').notNull().default(''),
+    excluded: text('excluded').notNull().default(''),
+    terms: text('terms').notNull().default(''),
+    media: text('media', { mode: 'json' }).$type<TourMedia[]>().notNull().default(sql`'[]'`),
+    status: text('status', { enum: TOUR_STATUS }).notNull().default('draft'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('tours_status_idx').on(t.status, t.startDate), index('tours_organiser_idx').on(t.organiserId)],
+);
+
+export const TOUR_BOOKING_STATUS = ['pending_payment', 'requested', 'confirmed', 'declined', 'cancelled', 'expired'] as const;
+export type TourBookingStatus = (typeof TOUR_BOOKING_STATUS)[number];
+
+export const tourBookings = sqliteTable(
+  'tour_bookings',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    reference: text('reference').notNull().unique(),
+    tourId: integer('tour_id').notNull().references(() => tours.id),
+    participantId: integer('participant_id').notNull().references(() => users.id),
+    seats: integer('seats').notNull(),
+    // Organiser's price for all seats (paid at the destination) and Curated Art's booking fee (paid now).
+    tourPriceCents: integer('tour_price_cents').notNull(),
+    feeCents: integer('fee_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    phone: text('phone').notNull().default(''),
+    message: text('message').notNull().default(''),
+    status: text('status', { enum: TOUR_BOOKING_STATUS }).notNull().default('pending_payment'),
+    stripeSessionId: text('stripe_session_id'),
+    paymentExpiresAt: text('payment_expires_at'),
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    stripeRefundId: text('stripe_refund_id'),
+    paidAt: text('paid_at'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('tour_bookings_tour_idx').on(t.tourId), index('tour_bookings_participant_idx').on(t.participantId)],
+);

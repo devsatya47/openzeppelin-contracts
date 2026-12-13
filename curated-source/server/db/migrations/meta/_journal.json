@@ -64,6 +64,13 @@
       "when": 1797170605369,
       "tag": "0008_transfer_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797171428573,
+      "tag": "0009_painting_tours",
+      "breakpoints": true
     }
   ]
 }

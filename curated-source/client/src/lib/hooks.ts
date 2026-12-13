@@ -33,7 +33,7 @@ export type PlatformConfig = { commissionRate: number; transferFeeRate: number; 
 /** Commission, policy version and price cap published by the API (with safe defaults while loading). */
 export function usePlatformConfig(): PlatformConfig {
   const { data } = useApi<PlatformConfig>('/config');
-  return data ?? { commissionRate: 0.15, transferFeeRate: 0.045, tourBookingFeeRate: 0.2, policiesVersion: '', maxPriceCents: 1_000_000, showDemoLogins: false, oauthProviders: [], payments: 'demo' };
+  return data ?? { commissionRate: 0.15, transferFeeRate: 0.045, tourBookingFeeRate: 0.15, policiesVersion: '', maxPriceCents: 1_000_000, showDemoLogins: false, oauthProviders: [], payments: 'demo' };
 }
 
 export function useDebounced<T>(value: T, ms = 220) {

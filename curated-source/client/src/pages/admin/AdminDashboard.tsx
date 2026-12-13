@@ -8,9 +8,9 @@ import { useAuth } from '../../lib/auth';
 import { useCategories } from '../../lib/catalog';
 import { date, money, ORDER_STATUS } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
-import type { Order, OrderStatus, Role } from '../../lib/types';
+import type { Order, OrderStatus, Role, Tour } from '../../lib/types';
 
-type Tab = 'overview' | 'vendors' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
+type Tab = 'overview' | 'vendors' | 'tours' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
 
 type Overview = {
   gmvCents: number;
@@ -72,6 +72,54 @@ function OverviewTab({ data, go }: { data: Overview; go: (t: Tab) => void }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function ToursAdminTab() {
+  const [status, setStatus] = useState('pending');
+  const { data, reload } = useApi<{ tours: (Tour & { organiser: { name: string; email: string; phone: string; country: string } })[] }>(`/tours/admin/all${status ? `?status=${status}` : ''}`);
+  const { error, run } = useAction(reload);
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const patch = (id: number, body: object) => run(() => api(`/tours/admin/${id}`, { method: 'PATCH', body }));
+  return (
+    <div>
+      <p className="mb-4 max-w-3xl text-sm text-mute">
+        Check each tour before approving: realistic itinerary and price, accommodation, meals and local logistics included, and clear payment and cancellation
+        terms. You can ask the organiser for copies of their licences and insurance under the Tour Organiser Agreement.
+      </p>
+      <div className="mb-6 flex flex-wrap gap-2">
+        {['pending', 'approved', 'rejected', 'cancelled', ''].map((s) => (
+          <button key={s} onClick={() => setStatus(s)} className={`border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] ${status === s ? 'border-gold text-gold' : 'border-line text-mute'}`}>{s || 'all'}</button>
+        ))}
+      </div>
+      <ErrorNote error={error} />
+      {!data ? <Spinner /> : data.tours.length === 0 ? <Empty title="Nothing to review" /> : (
+        <div className="space-y-4">
+          {data.tours.map((t) => (
+            <div key={t.id} className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="font-serif text-2xl">{t.title}</h3>
+                  <StatusPill status={t.status} />
+                </div>
+                <p className="mt-1 text-sm text-mute">
+                  {t.city}, {t.country} · {t.startDate} to {t.endDate} · organiser {money(t.priceCents, t.currency)} + fee {money(t.feeCents, t.currency)} = {money(t.totalCents, t.currency)} · {t.seats - t.seatsLeft}/{t.seats} booked
+                </p>
+                <p className="mt-1 text-xs text-faint">{t.organiser.name} · {t.organiser.email} · {t.organiser.phone} · {t.organiser.country}</p>
+              </div>
+              <div className="flex flex-col gap-2 lg:w-[420px]">
+                <input value={notes[t.id] ?? ''} onChange={(e) => setNotes({ ...notes, [t.id]: e.target.value })} placeholder="Note to organiser (optional)" className="field py-2 text-xs" />
+                <div className="flex flex-wrap gap-2">
+                  {t.status !== 'approved' && t.status !== 'cancelled' && <button onClick={() => patch(t.id, { status: 'approved', reviewNote: notes[t.id] })} className="btn-gold btn-sm">Approve</button>}
+                  {t.status !== 'rejected' && t.status !== 'cancelled' && <button onClick={() => patch(t.id, { status: 'rejected', reviewNote: notes[t.id] })} className="btn-ghost btn-sm">{t.status === 'approved' ? 'Take down' : 'Reject'}</button>}
+                  <Link to={`/tours/${t.slug}`} className="btn-ghost btn-sm">View</Link>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -529,6 +577,7 @@ export default function AdminDashboard() {
   const overview = useApi<Overview>(`/admin/overview?t=${tab}`);
   const go = (t: Tab) => setParams({ tab: t });
   const o = overview.data;
+  const pendingTours = useApi<{ tours: Tour[] }>(`/tours/admin/all?status=pending&t=${tab}`);
 
   return (
     <Page className="py-12">
@@ -544,6 +593,7 @@ export default function AdminDashboard() {
         tabs={[
           { id: 'overview', label: 'Overview' },
           { id: 'vendors', label: 'Vendors', badge: o?.pendingGalleries },
+          { id: 'tours', label: 'Tours', badge: pendingTours.data?.tours.length },
           { id: 'taxonomy', label: 'Taxonomy', badge: o?.pendingCategories },
           { id: 'disputes', label: 'Disputes', badge: o?.openDisputes },
           { id: 'orders', label: 'Orders' },
@@ -555,6 +605,7 @@ export default function AdminDashboard() {
       />
       {tab === 'overview' && (o ? <OverviewTab data={o} go={go} /> : <Spinner />)}
       {tab === 'vendors' && <VendorsTab />}
+      {tab === 'tours' && <ToursAdminTab />}
       {tab === 'taxonomy' && <TaxonomyTab />}
       {tab === 'disputes' && <DisputesTab />}
       {tab === 'orders' && <OrdersTab />}

@@ -14,6 +14,11 @@ const Galleries = lazyPage(() => import('./pages/Galleries'));
 const Login = lazyPage(() => import('./pages/Login'));
 const AuthComplete = lazyPage(() => import('./pages/AuthComplete'));
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const Tours = lazyPage(() => import('./pages/tours/Tours'));
+const TourPage = lazyPage(() => import('./pages/tours/TourPage'));
+const MyTourBookings = lazyPage(() => import('./pages/tours/MyTourBookings'));
+const Organiser = lazyPage(() => import('./pages/tours/Organiser'));
+const TourEditor = lazyPage(() => import('./pages/tours/TourEditor'));
 const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
 const Register = lazyPage(() => import('./pages/Register'));
 const Checkout = lazyPage(() => import('./pages/Checkout'));
@@ -53,6 +58,12 @@ export function App() {
           <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="sell" element={<Sell />} />
+          <Route path="tours" element={<Tours />} />
+          <Route path="tours/bookings" element={<Guard><MyTourBookings /></Guard>} />
+          <Route path="tours/:slug" element={<TourPage />} />
+          <Route path="organiser" element={<Guard><Organiser /></Guard>} />
+          <Route path="organiser/tours/new" element={<Guard><TourEditor /></Guard>} />
+          <Route path="organiser/tours/:id" element={<Guard><TourEditor /></Guard>} />
           <Route path="checkout/:listingId" element={<Guard permission="order:create"><Checkout /></Guard>} />
           <Route path="account/orders" element={<Guard><Orders /></Guard>} />
           <Route path="account/settings" element={<Guard><Settings /></Guard>} />

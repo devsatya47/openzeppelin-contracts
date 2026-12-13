@@ -127,3 +127,44 @@ export type OrderDetail = Order & {
 export type Balance = { releasedCents: number; inEscrowCents: number; withdrawnCents: number; availableCents: number };
 
 export type Question = { id: number; body: string; answer: string | null; answeredAt?: string | null; createdAt: string; asker: string };
+
+export type Tour = {
+  id: number;
+  title: string;
+  slug: string;
+  city: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  priceCents: number;
+  currency: string;
+  seats: number;
+  seatsLeft: number;
+  summary: string;
+  itinerary: string;
+  included: string;
+  excluded: string;
+  terms: string;
+  media: Media[];
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'cancelled';
+  reviewNote?: string | null;
+  /** Per person: organiser's price (paid at the destination), Curated Art's fee (paid now), and the total. */
+  organiserPriceCents: number;
+  feeCents: number;
+  totalCents: number;
+  organiser: { name: string; bio?: string; country?: string; phone?: string; email?: string } | null;
+};
+
+export type TourBooking = {
+  id: number;
+  reference: string;
+  tourId: number;
+  seats: number;
+  tourPriceCents: number;
+  feeCents: number;
+  currency: string;
+  phone: string;
+  message: string;
+  status: 'pending_payment' | 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+  createdAt: string;
+};

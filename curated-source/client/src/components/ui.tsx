@@ -58,6 +58,7 @@ const GENERIC_TONE: Record<string, keyof typeof TONES> = {
   pending: 'warn', requested: 'warn', reserved: 'gold', draft: 'mute',
   rejected: 'bad', suspended: 'bad', sold: 'gold', archived: 'mute', hidden: 'mute', new: 'gold', replied: 'ok', closed: 'mute',
   resolved_release: 'ok', resolved_refund: 'warn',
+  confirmed: 'ok', declined: 'bad', cancelled: 'mute', expired: 'mute', pending_payment: 'mute',
 };
 export function StatusPill({ status }: { status: string }) {
   return <Pill tone={GENERIC_TONE[status] ?? 'mute'}>{status.replace(/_/g, ' ')}</Pill>;

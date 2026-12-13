@@ -40,15 +40,15 @@ export function setStripeClient(c: StripeLike | null | undefined) {
 export const paymentsEnabled = () => stripe() !== null;
 
 /** Stripe needs a Checkout page to stay open for at least 30 minutes. */
-const SESSION_MINUTES = 35;
+export const SESSION_MINUTES = 35;
 
-const siteUrl = (fallback: string) => config.publicUrl || fallback;
+export const siteUrl = (fallback: string) => config.publicUrl || fallback;
 
 /**
  * Idempotency key that changes whenever the request does. Stripe remembers a key for 24 hours
  * and refuses the same key with different parameters, e.g. after a failed request is corrected.
  */
-const keyFor = (prefix: string, params: unknown) =>
+export const keyFor = (prefix: string, params: unknown) =>
   `${prefix}-${crypto.createHash('sha256').update(JSON.stringify(params)).digest('hex').slice(0, 20)}`;
 
 /** Opens (or reuses) a Stripe Checkout page for a pending order and returns its address. */
@@ -347,7 +347,12 @@ export async function handleStripeEvent(event: Stripe.Event) {
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':
-      await recordPayment(event.data.object);
+      if (event.data.object.metadata?.kind === 'tour_booking') {
+        const { recordTourPayment } = await import('./tours');
+        await recordTourPayment(event.data.object);
+      } else {
+        await recordPayment(event.data.object);
+      }
       break;
     case 'account.updated': {
       const account = event.data.object;
