@@ -277,7 +277,11 @@ export async function refreshGalleryAccount(gallery: Gallery) {
   if (enabled !== gallery.stripePayoutsEnabled) {
     db.update(galleries).set({ stripePayoutsEnabled: enabled }).where(eq(galleries.id, gallery.id)).run();
   }
-  if (enabled && !gallery.stripePayoutsEnabled) await settlePendingTransfers(gallery.id);
+  if (enabled && !gallery.stripePayoutsEnabled) {
+    await settlePendingTransfers(gallery.id);
+    const { settleCourseEarnings } = await import('./courses');
+    await settleCourseEarnings();
+  }
   return {
     connected: true,
     payoutsEnabled: enabled,
@@ -347,7 +351,10 @@ export async function handleStripeEvent(event: Stripe.Event) {
   switch (event.type) {
     case 'checkout.session.completed':
     case 'checkout.session.async_payment_succeeded':
-      if (event.data.object.metadata?.kind === 'tour_booking') {
+      if (event.data.object.metadata?.kind === 'course_enrolment') {
+        const { recordCoursePayment } = await import('./courses');
+        await recordCoursePayment(event.data.object);
+      } else if (event.data.object.metadata?.kind === 'tour_booking') {
         const { recordTourPayment } = await import('./tours');
         await recordTourPayment(event.data.object);
       } else {

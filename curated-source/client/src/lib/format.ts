@@ -62,3 +62,12 @@ export function dateRange(start: string, end: string) {
 }
 
 export const nights = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000);
+
+/** "1 h 05 min" / "12 min" / "45 s" */
+export function duration(seconds: number) {
+  if (!seconds) return '';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  if (h) return `${h} h ${String(m).padStart(2, '0')} min`;
+  return m ? `${m} min` : `${seconds} s`;
+}

@@ -74,6 +74,7 @@ function AccountMenu() {
           </div>
           <MenuLink to="/account/orders">My acquisitions</MenuLink>
           <MenuLink to="/tours/bookings">My tour bookings</MenuLink>
+          <MenuLink to="/account/courses">My courses</MenuLink>
           <MenuLink to="/organiser">Organise tours</MenuLink>
           <MenuLink to="/account/settings">Account settings</MenuLink>
           {isSeller ? <MenuLink to="/vendor">Vendor portal</MenuLink> : user.role === 'buyer' && <MenuLink to="/sell">Open a gallery</MenuLink>}
@@ -147,16 +148,19 @@ function Header() {
           <NavLink to="/events" className={navCls} onMouseEnter={() => setMega(false)}>
             Events
           </NavLink>
+          <NavLink to="/learn" className={navCls} onMouseEnter={() => setMega(false)}>
+            Learn
+          </NavLink>
           {(!user || user.role === 'buyer') && (
             <NavLink to="/sell" className={navCls} onMouseEnter={() => setMega(false)}>
               Sell
             </NavLink>
           )}
         </nav>
-        <div className="ml-auto hidden w-56 md:block xl:w-72">
+        <div className="ml-auto hidden w-56 md:block lg:hidden xl:block xl:w-72">
           <SearchBox />
         </div>
-        <Link to="/gallery" className="ml-auto text-mute md:hidden" aria-label="Search">
+        <Link to="/gallery" className="ml-auto text-mute md:hidden lg:block xl:hidden" aria-label="Search">
           <Search size={18} strokeWidth={1.4} />
         </Link>
         <AccountMenu />
@@ -179,6 +183,7 @@ function Header() {
             <Link to="/galleries" className="block py-3 font-serif text-3xl">Galleries</Link>
             <Link to="/tours" className="block py-3 font-serif text-3xl">Painting Tours</Link>
             <Link to="/events" className="block py-3 font-serif text-3xl">Events</Link>
+            <Link to="/learn" className="block py-3 font-serif text-3xl">Learner’s Hub</Link>
             <Link to="/sell" className="block py-3 font-serif text-3xl">Sell with us</Link>
             {user ? (
               <Link to="/account/orders" className="block py-3 font-serif text-3xl">My acquisitions</Link>
@@ -230,6 +235,7 @@ function Footer() {
             <li><Link to="/account/orders" className="hover:text-gold">My acquisitions</Link></li>
             <li><Link to="/tours" className="hover:text-gold">Painting tours</Link></li>
             <li><Link to="/events" className="hover:text-gold">Art events</Link></li>
+            <li><Link to="/learn" className="hover:text-gold">Learner’s Hub</Link></li>
           </ul>
           <div className="eyebrow mb-4 mt-8">Galleries</div>
           <ul className="space-y-2 text-sm text-mute">

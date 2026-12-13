@@ -16,6 +16,7 @@ export default function LegalPage() {
     commissionPct: Math.round(platform.commissionRate * 100),
     transferPct: +(platform.transferFeeRate * 100).toFixed(2),
     tourFeePct: Math.round(platform.tourBookingFeeRate * 100),
+    teacherPct: Math.round(platform.courseTeacherShare * 100),
     maxPrice: (platform.maxPriceCents / 100).toLocaleString('en-US'),
   });
 

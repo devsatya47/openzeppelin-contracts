@@ -47,6 +47,15 @@ export const config = {
     // Country of the platform's own Stripe account (FITMORF LTD, United Kingdom).
     platformCountry: (env.STRIPE_PLATFORM_COUNTRY ?? 'GB').toUpperCase(),
   },
+  // Learner's Hub: the teacher's share of each course sale, paid after a holding period (refunds, disputes).
+  courseTeacherShare: Number(env.COURSE_TEACHER_SHARE ?? 0.5),
+  coursePayoutDays: Number(env.COURSE_PAYOUT_DAYS ?? 14),
+  // Bunny Stream video hosting for course lessons. Without these, lessons cannot have videos yet.
+  bunny: {
+    libraryId: env.BUNNY_STREAM_LIBRARY_ID?.trim() ?? '',
+    apiKey: env.BUNNY_STREAM_API_KEY?.trim() ?? '',
+    tokenKey: env.BUNNY_STREAM_TOKEN_KEY?.trim() ?? '',
+  },
   // Outgoing email (password resets) over SMTP: your mailbox provider or an email service.
   mail: {
     host: env.SMTP_HOST?.trim() ?? '',

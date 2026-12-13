@@ -42,6 +42,13 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # Learner's Hub videos (Bunny Stream). Set in the Render dashboard.
+      - key: BUNNY_STREAM_LIBRARY_ID
+        sync: false
+      - key: BUNNY_STREAM_API_KEY
+        sync: false
+      - key: BUNNY_STREAM_TOKEN_KEY
+        sync: false
       # Outgoing email for "Forgot password" (SMTP). Set in the Render dashboard.
       - key: SMTP_HOST
         sync: false

@@ -88,6 +88,11 @@ Set `AUTO_SEED_DEMO=true` to have the server load the demo data itself on first 
 - `/tours`: painting tours listed by organisers who accept the Tour Organiser Agreement and are approved per tour (Admin → Tours). The price shown is the organiser's price plus the booking fee; participants book by paying only the fee online and pay the rest at the destination. A floating invitation to the tours appears 30 seconds into a visit.
 - `/events`: art fairs, expos, biennales and festivals worldwide. Anyone signed in can submit one; it appears after approval (Admin → Events). Past events drop off automatically.
 
+**Learner's Hub (courses)**
+- `/learn`: video courses taught by sellers, created in **Vendor portal → Courses** and approved per course (Admin → Courses). Free preview lessons; enrolled students keep access even if the course is taken off sale.
+- Videos upload straight from the teacher's browser to **Bunny Stream** (resumable TUS upload) and play through Bunny's player with signed, expiring links. Settings: `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY` (Token Authentication on in the library's Security tab). Without them, lessons can be built but videos cannot be uploaded.
+- Students pay Curated Art via Stripe; the teacher's share (`COURSE_TEACHER_SHARE`, 0.5) is transferred to their Stripe account `COURSE_PAYOUT_DAYS` (14) days after each sale. The Super-Admin can refund a sale until then.
+
 **Escrow, orders & dashboards**
 - Escrow state machine (`server/lib/escrow.ts`): `pending → in_escrow → dispatched → delivered → released`, with off-ramps:
   - `cancelled`: unpaid reservations expire automatically after 30 minutes

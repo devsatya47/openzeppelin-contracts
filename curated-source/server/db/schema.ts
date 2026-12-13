@@ -435,3 +435,78 @@ export const events = sqliteTable(
   },
   (t) => [index('events_status_idx').on(t.status, t.endDate), index('events_submitter_idx').on(t.submittedById)],
 );
+
+/* ---------- Learner's Hub (courses) ---------- */
+
+export const COURSE_LEVELS = ['beginner', 'intermediate', 'advanced', 'all'] as const;
+export const COURSE_STATUS = ['draft', 'pending', 'approved', 'rejected', 'unpublished'] as const;
+
+/** A video course taught by a seller (gallery or artist). */
+export const courses = sqliteTable(
+  'courses',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    galleryId: integer('gallery_id').notNull().references(() => galleries.id),
+    title: text('title').notNull(),
+    slug: text('slug').notNull().unique(),
+    subtitle: text('subtitle').notNull().default(''),
+    description: text('description').notNull().default(''),
+    level: text('level', { enum: COURSE_LEVELS }).notNull().default('all'),
+    priceCents: integer('price_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    coverUrl: text('cover_url'),
+    coverThumbUrl: text('cover_thumb_url'),
+    status: text('status', { enum: COURSE_STATUS }).notNull().default('draft'),
+    reviewNote: text('review_note'),
+    ...timestamps,
+    updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('courses_status_idx').on(t.status), index('courses_gallery_idx').on(t.galleryId)],
+);
+
+export const VIDEO_STATUS = ['none', 'uploading', 'processing', 'ready', 'failed'] as const;
+
+export const lessons = sqliteTable(
+  'lessons',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    courseId: integer('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    // Bunny Stream video id (GUID) and its processing state.
+    videoId: text('video_id'),
+    videoStatus: text('video_status', { enum: VIDEO_STATUS }).notNull().default('none'),
+    durationSeconds: integer('duration_seconds').notNull().default(0),
+    // A free preview lesson can be watched by anyone.
+    preview: integer('preview', { mode: 'boolean' }).notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index('lessons_course_idx').on(t.courseId, t.position)],
+);
+
+export const ENROLMENT_STATUS = ['pending_payment', 'active', 'refunded', 'expired'] as const;
+
+/** A student's purchase of a course. The teacher's share is transferred after the holding period. */
+export const enrolments = sqliteTable(
+  'enrolments',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    reference: text('reference').notNull().unique(),
+    courseId: integer('course_id').notNull().references(() => courses.id),
+    studentId: integer('student_id').notNull().references(() => users.id),
+    priceCents: integer('price_cents').notNull(),
+    teacherShareCents: integer('teacher_share_cents').notNull(),
+    currency: text('currency').notNull().default('USD'),
+    status: text('status', { enum: ENROLMENT_STATUS }).notNull().default('pending_payment'),
+    stripeSessionId: text('stripe_session_id'),
+    paymentExpiresAt: text('payment_expires_at'),
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    stripeChargeId: text('stripe_charge_id'),
+    stripeTransferId: text('stripe_transfer_id'),
+    stripeRefundId: text('stripe_refund_id'),
+    paidAt: text('paid_at'),
+    ...timestamps,
+  },
+  (t) => [index('enrolments_course_idx').on(t.courseId), index('enrolments_student_idx').on(t.studentId), uniqueIndex('enrolments_reference_idx').on(t.reference)],
+);

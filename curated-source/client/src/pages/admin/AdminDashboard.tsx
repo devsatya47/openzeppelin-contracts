@@ -8,9 +8,9 @@ import { useAuth } from '../../lib/auth';
 import { useCategories } from '../../lib/catalog';
 import { date, money, ORDER_STATUS } from '../../lib/format';
 import { useApi, useDocumentTitle } from '../../lib/hooks';
-import type { ArtEvent, Order, OrderStatus, Role, Tour } from '../../lib/types';
+import type { ArtEvent, Course, Order, OrderStatus, Role, Tour } from '../../lib/types';
 
-type Tab = 'overview' | 'vendors' | 'tours' | 'events' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
+type Tab = 'overview' | 'vendors' | 'tours' | 'events' | 'courses' | 'taxonomy' | 'disputes' | 'orders' | 'payouts' | 'users' | 'audit' | 'golive';
 
 type Overview = {
   gmvCents: number;
@@ -71,6 +71,71 @@ function OverviewTab({ data, go }: { data: Overview; go: (t: Tab) => void }) {
             </div>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CoursesAdminTab({ canRefund }: { canRefund: boolean }) {
+  const [status, setStatus] = useState('pending');
+  const { data, reload } = useApi<{ courses: (Course & { lessonCount: number; students: number })[] }>(`/learn/admin/all${status ? `?status=${status}` : ''}`);
+  const sales = useApi<{ enrolments: { id: number; reference: string; course: string; student: { name: string; email: string }; priceCents: number; teacherShareCents: number; status: string; stripeTransferId: string | null; createdAt: string }[] }>('/learn/admin/enrolments');
+  const { error, run } = useAction(() => (reload(), sales.reload()));
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const patch = (id: number, body: object) => run(() => api(`/learn/admin/${id}`, { method: 'PATCH', body }));
+  return (
+    <div className="space-y-12">
+      <div>
+        <p className="mb-4 max-w-3xl text-sm text-mute">Watch a few minutes of each lesson before approving: original teaching, good sound and picture, and no music, images or footage the teacher has no rights to.</p>
+        <div className="mb-6 flex flex-wrap gap-2">
+          {['pending', 'approved', 'rejected', 'unpublished', ''].map((s) => (
+            <button key={s} onClick={() => setStatus(s)} className={`border px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] ${status === s ? 'border-gold text-gold' : 'border-line text-mute'}`}>{s || 'all'}</button>
+          ))}
+        </div>
+        <ErrorNote error={error} />
+        {!data ? <Spinner /> : data.courses.length === 0 ? <Empty title="Nothing to review" /> : (
+          <div className="space-y-4">
+            {data.courses.map((c) => (
+              <div key={c.id} className="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-3"><h3 className="font-serif text-2xl">{c.title}</h3><StatusPill status={c.status} /></div>
+                  <p className="mt-1 text-sm text-mute">by {c.teacher.name} · {c.lessonCount} lessons · {c.priceCents ? money(c.priceCents) : 'Free'} · {c.students} students</p>
+                </div>
+                <div className="flex flex-col gap-2 lg:w-[420px]">
+                  <input value={notes[c.id] ?? ''} onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })} placeholder="Note to teacher (optional)" className="field py-2 text-xs" />
+                  <div className="flex flex-wrap gap-2">
+                    {c.status !== 'approved' && <button onClick={() => patch(c.id, { status: 'approved', reviewNote: notes[c.id] })} className="btn-gold btn-sm">Approve</button>}
+                    {c.status === 'pending' && <button onClick={() => patch(c.id, { status: 'rejected', reviewNote: notes[c.id] })} className="btn-ghost btn-sm">Reject</button>}
+                    {c.status === 'approved' && <button onClick={() => patch(c.id, { status: 'unpublished', reviewNote: notes[c.id] })} className="btn-ghost btn-sm">Take off sale</button>}
+                    <Link to={`/learn/${c.slug}`} className="btn-ghost btn-sm">Open &amp; watch</Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <h3 className="mb-4 text-2xl">Course sales</h3>
+        {!sales.data ? <Spinner /> : !sales.data.enrolments.length ? <p className="text-sm text-faint">No sales yet.</p> : (
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-line border-y border-line">
+              {sales.data.enrolments.map((s) => (
+                <tr key={s.id}>
+                  <td className="py-3 text-mute">{date(s.createdAt)}</td>
+                  <td className="py-3">{s.course}<span className="text-faint"> · {s.student.name} ({s.student.email})</span></td>
+                  <td className="py-3 text-right tabular-nums">{money(s.priceCents, 'USD', { decimals: true })}</td>
+                  <td className="py-3 text-right text-xs text-faint">{s.status === 'refunded' ? 'refunded' : s.stripeTransferId ? 'teacher paid' : 'teacher not yet paid'}</td>
+                  <td className="py-3 pl-4 text-right">
+                    {canRefund && s.status === 'active' && !s.stripeTransferId && (
+                      <button onClick={() => window.confirm(`Refund ${s.student.name} in full? They lose access to the course.`) && run(() => api(`/learn/admin/enrolments/${s.id}/refund`, { body: {} }))} className="text-[10px] uppercase tracking-[0.18em] text-mute hover:text-bad">Refund</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
@@ -622,6 +687,7 @@ export default function AdminDashboard() {
   const overview = useApi<Overview>(`/admin/overview?t=${tab}`);
   const go = (t: Tab) => setParams({ tab: t });
   const o = overview.data;
+  const pendingCourses = useApi<{ courses: Course[] }>(`/learn/admin/all?status=pending&t=${tab}`);
   const pendingEvents = useApi<{ events: ArtEvent[] }>(`/events/admin/all?status=pending&t=${tab}`);
   const pendingTours = useApi<{ tours: Tour[] }>(`/tours/admin/all?status=pending&t=${tab}`);
 
@@ -641,6 +707,7 @@ export default function AdminDashboard() {
           { id: 'vendors', label: 'Vendors', badge: o?.pendingGalleries },
           { id: 'tours', label: 'Tours', badge: pendingTours.data?.tours.length },
           { id: 'events', label: 'Events', badge: pendingEvents.data?.events.length },
+          { id: 'courses', label: 'Courses', badge: pendingCourses.data?.courses.length },
           { id: 'taxonomy', label: 'Taxonomy', badge: o?.pendingCategories },
           { id: 'disputes', label: 'Disputes', badge: o?.openDisputes },
           { id: 'orders', label: 'Orders' },
@@ -654,6 +721,7 @@ export default function AdminDashboard() {
       {tab === 'vendors' && <VendorsTab />}
       {tab === 'tours' && <ToursAdminTab />}
       {tab === 'events' && <EventsAdminTab />}
+      {tab === 'courses' && <CoursesAdminTab canRefund={can('payout:process')} />}
       {tab === 'taxonomy' && <TaxonomyTab />}
       {tab === 'disputes' && <DisputesTab />}
       {tab === 'orders' && <OrdersTab />}

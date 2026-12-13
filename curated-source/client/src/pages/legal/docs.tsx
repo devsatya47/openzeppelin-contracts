@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE } from '../../lib/site';
 
-export type LegalCtx = { commissionPct: number; transferPct: number; tourFeePct: number; maxPrice: string };
+export type LegalCtx = { commissionPct: number; transferPct: number; tourFeePct: number; teacherPct: number; maxPrice: string };
 export type LegalSection = { id: string; title: string; body: ReactNode };
 export type LegalDoc = { title: string; summary: string; sections: (ctx: LegalCtx) => LegalSection[] };
 
@@ -157,8 +157,26 @@ const terms: LegalDoc = {
       ),
     },
     {
+      id: 'courses',
+      title: '8. Online courses',
+      body: (
+        <>
+          <p>
+            Courses in the Learner’s Hub are created and taught by independent artists and galleries. When you enrol, you pay the course price to us and get
+            access to all its lessons for as long as the course is available on {SITE.name}, including if the teacher later takes it off sale.
+          </p>
+          <p>
+            Courses are digital content. When you enrol you ask for immediate access and agree that, once you start watching any lesson, you lose your 14-day right
+            to cancel. Until you have watched a lesson you may cancel within 14 days for a full refund. If a course is faulty or not as described, contact us and we
+            will put it right or refund you, as the law requires.
+          </p>
+          <p>Lessons are for your personal use. You may not copy, download, record, share or resell them.</p>
+        </>
+      ),
+    },
+    {
       id: 'content',
-      title: '8. Reviews, questions and other content',
+      title: '9. Reviews, questions and other content',
       body: (
         <>
           <p>
@@ -174,7 +192,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'ip',
-      title: '9. Intellectual property',
+      title: '10. Intellectual property',
       body: (
         <p>
           Buying a physical work gives you ownership of that object. It does not transfer the copyright in the work, which normally stays with the artist. Images and
@@ -184,7 +202,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'acceptable-use',
-      title: '10. Acceptable use',
+      title: '11. Acceptable use',
       body: (
         <ul>
           <li>Do not use the site for fraud, money laundering or any unlawful purpose.</li>
@@ -195,7 +213,7 @@ const terms: LegalDoc = {
     },
     {
       id: 'liability',
-      title: '11. Our liability',
+      title: '12. Our liability',
       body: (
         <>
           <p>
@@ -212,12 +230,12 @@ const terms: LegalDoc = {
     },
     {
       id: 'changes',
-      title: '12. Changes to these terms',
+      title: '13. Changes to these terms',
       body: <p>We may update these terms from time to time. The version that applies to an order is the one you accepted at checkout.</p>,
     },
     {
       id: 'law',
-      title: '13. Governing law and disputes',
+      title: '14. Governing law and disputes',
       body: (
         <p>
           These terms are governed by the law of England and Wales. If you are a consumer, you may bring proceedings in England and Wales, or in your home part of
@@ -234,7 +252,7 @@ const terms: LegalDoc = {
 const sellerAgreement: LegalDoc = {
   title: 'Seller Agreement',
   summary: 'The agreement between Curated Art and the galleries, studios and artists who sell on the marketplace.',
-  sections: ({ commissionPct, transferPct, maxPrice }) => [
+  sections: ({ commissionPct, transferPct, teacherPct, maxPrice }) => [
     whoWeAre,
     {
       id: 'eligibility',
@@ -380,8 +398,33 @@ const sellerAgreement: LegalDoc = {
       ),
     },
     {
+      id: 'courses',
+      title: '10. Courses in the Learner’s Hub',
+      body: (
+        <>
+          <p>
+            You may publish video courses in our Learner’s Hub. Each course is reviewed by us before it goes on sale, and we may decline or remove any course.
+          </p>
+          <p>
+            Students pay the course price to us. You receive <strong>{teacherPct}%</strong> of the price of each sale; we keep the rest, from which we pay card
+            processing and video hosting costs. Your share is transferred to your payout account through our payment provider 14 days after the sale, so that
+            refunds and card disputes can be handled first. If a sale is refunded or reversed after you have been paid, you agree to repay your share.
+          </p>
+          <p>
+            You keep ownership of your course. You grant {SITE.name} a worldwide, non-exclusive licence to host, stream, display and promote it, and to let every
+            student who enrols keep watching it for as long as the course is available on {SITE.name}, including after you take it off sale.
+          </p>
+          <p>
+            You confirm that you own or have permission to use everything in your course, including music, images, artworks and the people shown, that it is your
+            own teaching and accurately described, and that it contains nothing unlawful, unsafe or offensive. You indemnify us against claims arising from your
+            course content.
+          </p>
+        </>
+      ),
+    },
+    {
       id: 'liability',
-      title: '10. Liability and indemnity',
+      title: '11. Liability and indemnity',
       body: (
         <p>
           You indemnify us against claims, losses and costs arising from your listings, the works you sell, or your breach of this agreement. Our liability to you is
@@ -391,7 +434,7 @@ const sellerAgreement: LegalDoc = {
     },
     {
       id: 'law',
-      title: '11. Governing law',
+      title: '12. Governing law',
       body: <p>This agreement is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction.</p>,
     },
   ],
