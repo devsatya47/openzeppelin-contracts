@@ -12,6 +12,7 @@ A full-stack, multi-vendor luxury marketplace for original art, collectible desi
 | Name | Where | What it contains |
 |---|---|---|
 | **Marketplace Base 1** | branch `marketplace-base-1` on GitHub (devsatya47/openzeppelin-contracts), made 13 Dec 2026 | The complete marketplace up to "Showcase mode": catalogue, galleries, escrow, Stripe Connect payments and payouts, admin and Go-live tools, forgot password. Kept unchanged as the starting point for new projects. |
+| **Marketplace Base 2 (with tours and events)** | branch `marketplace-base-2-with-tours-and-events`, made 13 Dec 2026 | Base 1 plus the 15% + 4.5% fees, the Tour Organiser Agreement, Painting Tours (15% booking fee, pop-up, marketing page) and the worldwide Events calendar. No video courses. |
 
 ## Quick start
 
