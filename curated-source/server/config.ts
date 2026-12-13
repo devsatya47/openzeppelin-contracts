@@ -21,6 +21,10 @@ export const config = {
     .map((s) => s.trim())
     .filter(Boolean),
   commissionRate: Number(env.PLATFORM_COMMISSION ?? 0.15),
+  // Payment & transfer charge on the full amount the buyer pays (price + shipping), deducted from the payout.
+  transferFeeRate: Number(env.PLATFORM_TRANSFER_FEE ?? 0.045),
+  // Curated Art booking fee on painting tours, as a share of the tour price (paid by the participant when booking).
+  tourBookingFeeRate: Number(env.TOUR_BOOKING_FEE ?? 0.2),
   // Highest price allowed per work, and per buyer with one gallery over 90 days (linked purchases).
   // US$10,000 stays below the €10,000 threshold at which UK Art Market Participant AML rules apply.
   maxPriceCents: Math.round(Number(env.MAX_PRICE_USD ?? 10_000) * 100),

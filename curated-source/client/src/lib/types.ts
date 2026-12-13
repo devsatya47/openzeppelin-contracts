@@ -99,6 +99,7 @@ export type Order = {
   shippingCents: number;
   totalCents: number;
   commissionCents: number;
+  transferFeeCents: number;
   currency: string;
   shippingRegion: 'domestic' | 'international';
   shippingAddress: ShippingAddress;

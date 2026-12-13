@@ -190,8 +190,8 @@ export async function refundPayment(order: Order) {
   db.update(orders).set({ stripeRefundId: refund.id }).where(eq(orders.id, order.id)).run();
 }
 
-/** Amount owed to the gallery for an order: price plus shipping, less the platform commission. */
-const galleryShare = (o: Order) => o.totalCents - o.commissionCents;
+/** Amount owed to the gallery: price plus shipping, less the commission and the payment & transfer charge. */
+const galleryShare = (o: Order) => o.totalCents - o.commissionCents - o.transferFeeCents;
 
 /**
  * Sends the gallery's share of a released order to its Stripe account.

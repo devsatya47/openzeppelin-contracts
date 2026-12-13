@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE } from '../../lib/site';
 
-export type LegalCtx = { commissionPct: number; maxPrice: string };
+export type LegalCtx = { commissionPct: number; transferPct: number; tourFeePct: number; maxPrice: string };
 export type LegalSection = { id: string; title: string; body: ReactNode };
 export type LegalDoc = { title: string; summary: string; sections: (ctx: LegalCtx) => LegalSection[] };
 
@@ -208,7 +208,7 @@ const terms: LegalDoc = {
 const sellerAgreement: LegalDoc = {
   title: 'Seller Agreement',
   summary: 'The agreement between Curated Art and the galleries, studios and artists who sell on the marketplace.',
-  sections: ({ commissionPct, maxPrice }) => [
+  sections: ({ commissionPct, transferPct, maxPrice }) => [
     whoWeAre,
     {
       id: 'eligibility',
@@ -275,8 +275,10 @@ const sellerAgreement: LegalDoc = {
             that amount within any 90-day period. Larger sales may only be arranged with our agreement, following the checks in section 7.
           </p>
           <p>
-            We charge a commission of <strong>{commissionPct}%</strong> of the price of each work sold (excluding shipping). The commission is deducted before the
-            sale proceeds are released to you. If we change our commission, we will give you at least 30 days’ notice, and it will not apply to existing orders.
+            For each work sold we charge a commission of <strong>{commissionPct}%</strong> of the price of the work (excluding shipping), plus a payment and transfer
+            charge of <strong>{transferPct}%</strong> of the total amount the buyer paid (price plus shipping). The payment and transfer charge covers card processing,
+            currency conversion and the cost of paying you. Both are deducted before the sale proceeds are released to you; each order shows the breakdown. If we
+            change these fees, we will give you at least 30 days’ notice, and the change will not apply to existing orders.
           </p>
           <p>
             Sale proceeds are held under our Buyer Protection and released when the buyer confirms receipt and releases payment, when a dispute is resolved in your
@@ -681,9 +683,186 @@ const privacy: LegalDoc = {
   ],
 };
 
+/* -------------------------------------------------------------------------- */
+
+const organiserAgreement: LegalDoc = {
+  title: 'Tour Organiser Agreement',
+  summary:
+    'The terms for organisers who list painting tours, workshops and art trips on Curated Art. You run the tour and are responsible for it; we are the platform that lists it and takes bookings.',
+  sections: ({ tourFeePct }) => [
+    whoWeAre,
+    {
+      id: 'roles',
+      title: '1. Our roles',
+      body: (
+        <>
+          <p>
+            You are the organiser and sole provider of every tour you list, including its travel, accommodation, meals, transport, guiding and workshops. The
+            contract for the tour is between you and each participant, on the terms you publish with the listing.
+          </p>
+          <p>
+            {SITE.name} is an online platform. We publish your listing, market it, take booking requests and collect our own booking fee. We do not organise, sell,
+            combine or provide any travel, accommodation or workshop services, and we are not a party to your contract with participants. You must not describe
+            {' '}{SITE.name} as the organiser, operator or seller of your tours.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'licences',
+      title: '2. Licences, permissions and compliance',
+      body: (
+        <>
+          <p>You confirm, when you join and each time you publish a tour, that:</p>
+          <ul>
+            <li>
+              you hold, and will keep in force, every licence, registration, permit and approval required by the law of each country and region where your tours are
+              offered, sold or run;
+            </li>
+            <li>
+              this includes, where it applies to you: registration of your business and for tax (for example GST in India); any tourism or tour-operator
+              registration required by national or state authorities; permissions for workshops or painting in public places, heritage sites, parks or protected
+              areas; and the licences of the hotels, transport and guides you use;
+            </li>
+            <li>
+              if you sell tours that include flights to people in the United Kingdom, you hold the required ATOL protection, and you meet any obligations that the law
+              of the participants’ country places on you as the organiser of a package, including protection of their payments if you become insolvent;
+            </li>
+            <li>you hold suitable public liability insurance for your tours and activities;</li>
+            <li>
+              your tours, venues and activities meet local health, safety, fire and accessibility rules, and you carry out suitable risk assessments;
+            </li>
+            <li>you will tell participants clearly about any visa, vaccination, insurance or fitness requirements for your tours.</li>
+          </ul>
+          <p>
+            You will send us copies of these licences, registrations and insurance policies within 7 days if we ask, and tell us straight away if any of them
+            lapses, is refused or is withdrawn. We may hide or remove your tours until we are satisfied.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'listings',
+      title: '3. Your listings',
+      body: (
+        <>
+          <p>Each tour listing must be accurate, complete and kept up to date, including:</p>
+          <ul>
+            <li>dates, places, the itinerary and the main activities and workshops;</li>
+            <li>exactly what the price includes (for example accommodation, meals, local transport, materials) and what it does not (for example flights, visas, insurance);</li>
+            <li>the full tour price you will charge each participant, and when and how they pay you;</li>
+            <li>the maximum group size, the level of fitness or experience needed, and any age limits;</li>
+            <li>your cancellation and refund terms, and how participants can contact you.</li>
+          </ul>
+          <p>You must not charge participants more than the tour price shown on {SITE.name} for the same tour, and you must not add our booking fee to your own price.</p>
+        </>
+      ),
+    },
+    {
+      id: 'fees',
+      title: '4. Bookings and our booking fee',
+      body: (
+        <>
+          <p>
+            When a participant books a place on your tour through {SITE.name}, they pay us a booking fee of <strong>{tourFeePct}%</strong> of the tour price shown on the
+            listing. The booking fee is the price of our own service (listing, marketing and handling the booking). It is not a payment towards your tour price, and
+            we keep it.
+          </p>
+          <p>
+            You collect the tour price directly from the participant. You will confirm or decline each booking promptly, normally within 3 working days, and give the
+            participant your payment details and terms.
+          </p>
+          <p>If we change the booking fee, the change will not apply to bookings already made.</p>
+        </>
+      ),
+    },
+    {
+      id: 'cancellations',
+      title: '5. Changes and cancellations',
+      body: (
+        <>
+          <p>
+            If you cancel a tour, or change its dates, place or main features, you must tell us and every booked participant straight away, and refund participants
+            as your terms and the law require.
+          </p>
+          <p>
+            When you cancel a tour, or decline a booking, we refund our booking fee to the participant. If a tour is cancelled for a reason within your control, you
+            agree to pay us an amount equal to the booking fees we refunded, which we may deduct from any amount we owe you.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'safety',
+      title: '6. Safety and conduct',
+      body: (
+        <ul>
+          <li>Use qualified, trustworthy leaders and instructors, and keep group sizes within what you can run safely.</li>
+          <li>Have emergency procedures, local emergency contacts and first-aid arrangements for every tour.</li>
+          <li>Treat participants with respect. Discrimination, harassment and unsafe behaviour are not tolerated.</li>
+          <li>Report any serious accident, injury, illness or complaint on a tour to us within 48 hours.</li>
+        </ul>
+      ),
+    },
+    {
+      id: 'data',
+      title: '7. Participants’ personal data',
+      body: (
+        <p>
+          You may use participants’ details only to run their booking and tour. You must keep them secure and handle them under the data protection laws that apply
+          to you, including India’s Digital Personal Data Protection Act 2023 and, for participants in the UK or EU, the UK GDPR and the GDPR.
+        </p>
+      ),
+    },
+    {
+      id: 'taxes',
+      title: '8. Your business and taxes',
+      body: (
+        <p>
+          You run an independent business. You are responsible for your own taxes on the tour price, including GST or VAT and income tax, and for your staff and
+          suppliers.
+        </p>
+      ),
+    },
+    {
+      id: 'indemnity',
+      title: '9. Responsibility and indemnity',
+      body: (
+        <>
+          <p>
+            You are responsible for everything that happens on and in connection with your tours. You indemnify {C.legalName} against all claims, losses, fines and
+            costs (including reasonable legal fees) arising from your tours, any injury, illness, loss or damage suffered by participants or others, any missing
+            licence, permission or insurance, or your breach of this agreement or of the law.
+          </p>
+          <p>
+            Our liability to you is limited to the booking fees we earned from your tours in the 12 months before the claim, except where the law does not allow this
+            limit. Nothing in this agreement limits liability for death or personal injury caused by negligence, or for fraud.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'suspension',
+      title: '10. Suspension and ending this agreement',
+      body: (
+        <p>
+          We may hide or remove any tour, or suspend your account, if we believe a listing is inaccurate, a licence or insurance is missing, participants may be at
+          risk, or you have broken this agreement. You may close your account at any time; this agreement continues to apply to tours already booked.
+        </p>
+      ),
+    },
+    {
+      id: 'law',
+      title: '11. Governing law',
+      body: <p>This agreement is governed by the law of England and Wales, and the courts of England and Wales have exclusive jurisdiction.</p>,
+    },
+  ],
+};
+
 export const LEGAL_DOCS: Record<string, LegalDoc> = {
   terms,
   'seller-agreement': sellerAgreement,
+  'organiser-agreement': organiserAgreement,
   shipping,
   refunds,
   privacy,

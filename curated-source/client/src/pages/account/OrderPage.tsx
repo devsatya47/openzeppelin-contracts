@@ -242,8 +242,11 @@ export default function OrderPage() {
               <div className="flex justify-between border-t border-line pt-2"><dt>Total</dt><dd className="font-serif text-xl tabular-nums text-gold">{money(o.totalCents, o.currency)}</dd></div>
               {perspective !== 'buyer' && (
                 <>
-                  <div className="flex justify-between text-xs"><dt className="text-faint">Commission</dt><dd className="tabular-nums text-faint">−{money(o.commissionCents, o.currency)}</dd></div>
-                  <div className="flex justify-between text-xs"><dt className="text-faint">Gallery receives</dt><dd className="tabular-nums text-mute">{money(o.totalCents - o.commissionCents, o.currency)}</dd></div>
+                  <div className="flex justify-between text-xs"><dt className="text-faint">Commission (on price)</dt><dd className="tabular-nums text-faint">−{money(o.commissionCents, o.currency, { decimals: true })}</dd></div>
+                  {o.transferFeeCents > 0 && (
+                    <div className="flex justify-between text-xs"><dt className="text-faint">Payment &amp; transfer charge (on total)</dt><dd className="tabular-nums text-faint">−{money(o.transferFeeCents, o.currency, { decimals: true })}</dd></div>
+                  )}
+                  <div className="flex justify-between text-xs"><dt className="text-faint">Gallery receives</dt><dd className="tabular-nums text-mute">{money(o.totalCents - o.commissionCents - o.transferFeeCents, o.currency, { decimals: true })}</dd></div>
                 </>
               )}
             </dl>

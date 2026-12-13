@@ -96,6 +96,8 @@ export function createApp() {
   api.get('/config', (_req, res) =>
     void res.json({
       commissionRate: config.commissionRate,
+      transferFeeRate: config.transferFeeRate,
+      tourBookingFeeRate: config.tourBookingFeeRate,
       policiesVersion: POLICIES_VERSION,
       maxPriceCents: config.maxPriceCents,
       showDemoLogins: config.showDemoLogins,

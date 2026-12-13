@@ -171,6 +171,8 @@ export const orders = sqliteTable(
     shippingCents: integer('shipping_cents').notNull(),
     totalCents: integer('total_cents').notNull(),
     commissionCents: integer('commission_cents').notNull(),
+    // Payment & transfer charge (a share of everything the buyer paid), deducted from the gallery's payout.
+    transferFeeCents: integer('transfer_fee_cents').notNull().default(0),
     currency: text('currency').notNull().default('USD'),
     shippingRegion: text('shipping_region', { enum: ['domestic', 'international'] }).notNull(),
     shippingAddress: text('shipping_address', { mode: 'json' }).$type<ShippingAddress>().notNull(),

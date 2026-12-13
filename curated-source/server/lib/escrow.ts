@@ -82,7 +82,7 @@ export function transitionOrder(user: Caller, orderId: number, action: OrderActi
     }
 
     const ref = `${order.reference}-${action.toUpperCase()}`;
-    const net = order.totalCents - order.commissionCents;
+    const net = order.totalCents - order.commissionCents - order.transferFeeCents;
     const patch: Partial<Order> = { status: t.to, updatedAt: nowIso() };
     let note = input.note ?? null;
 
@@ -116,6 +116,11 @@ export function transitionOrder(user: Caller, orderId: number, action: OrderActi
         tx.insert(escrowTransactions)
           .values({ orderId, type: 'commission', amountCents: order.commissionCents, reference: `${ref}-FEE` })
           .run();
+        if (order.transferFeeCents) {
+          tx.insert(escrowTransactions)
+            .values({ orderId, type: 'commission', amountCents: order.transferFeeCents, reference: `${ref}-TRANSFER` })
+            .run();
+        }
         note ??= 'Escrow released to gallery';
         break;
       case 'decline':
@@ -163,7 +168,7 @@ export function galleryBalance(galleryId: number) {
       .get()?.total ?? 0;
   const pendingEscrow =
     db
-      .select({ total: sql<number>`coalesce(sum(${orders.totalCents} - ${orders.commissionCents}), 0)` })
+      .select({ total: sql<number>`coalesce(sum(${orders.totalCents} - ${orders.commissionCents} - ${orders.transferFeeCents}), 0)` })
       .from(orders)
       .where(and(eq(orders.galleryId, galleryId), inArray(orders.status, ['in_escrow', 'dispatched', 'delivered', 'disputed'])))
       .get()?.total ?? 0;

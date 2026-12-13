@@ -104,6 +104,7 @@ ordersRouter.post('/', requirePermission('order:create'), (req, res) => {
         shippingCents: ship.cents,
         totalCents: total,
         commissionCents: Math.round(row.l.priceCents * config.commissionRate),
+        transferFeeCents: Math.round(total * config.transferFeeRate),
         currency: row.l.currency,
         shippingRegion: ship.region,
         shippingAddress: body.shippingAddress,

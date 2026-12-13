@@ -195,6 +195,7 @@ function Header() {
 export const LEGAL_LINKS = [
   ['/legal/terms', 'Terms of Service'],
   ['/legal/seller-agreement', 'Seller Agreement'],
+  ['/legal/organiser-agreement', 'Tour Organiser Agreement'],
   ['/legal/shipping', 'Shipping Policy'],
   ['/legal/refunds', 'Refunds & Returns'],
   ['/legal/privacy', 'Privacy Policy'],
